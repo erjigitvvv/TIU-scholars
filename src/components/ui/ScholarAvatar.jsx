@@ -164,7 +164,7 @@ export default function ScholarAvatar({
       </div>
       {showDegreeBadge && (
         <span
-          className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-wide shadow-sm border border-white dark:border-slate-900 ${degreeBadgeClass}`}
+          className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wide shadow-xs border border-white dark:border-slate-900 z-10 ${degreeBadgeClass}`}
         >
           {deg === 'DSC' ? 'DSc' : 'PhD'}
         </span>

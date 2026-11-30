@@ -465,7 +465,7 @@ export default function ScholarProfilePage() {
         {/* LEFT STICKY SIDEBAR (Neumorphism Card) */}
         <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
           <div className="flex flex-col items-center text-center space-y-4">
-            <div className="relative inline-flex">
+            <div className="flex flex-col items-center">
               <ScholarAvatar
                 photoUrl={s.photoUrl}
                 fullName={pureName}
@@ -479,15 +479,17 @@ export default function ScholarProfilePage() {
                 }`}
               />
               {degreeLabel && (
-                <span
-                  className={`absolute -bottom-1 -right-1 font-mono text-[11px] font-extrabold px-2 py-0.5 rounded-full border-2 border-white dark:border-slate-900 shadow-xs ${
-                    s.academicDegree === 'DSC'
-                      ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-white'
-                      : 'bg-gradient-to-r from-blue-600 to-sky-500 text-white'
-                  }`}
-                >
-                  {degreeLabel}
-                </span>
+                <div className="mt-2.5 z-10">
+                  <span
+                    className={`inline-flex items-center justify-center font-mono text-[11px] font-extrabold px-3 py-0.5 rounded-full border-2 border-white dark:border-slate-900 shadow-xs ${
+                      s.academicDegree === 'DSC'
+                        ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-white'
+                        : 'bg-gradient-to-r from-blue-600 to-sky-500 text-white'
+                    }`}
+                  >
+                    {degreeLabel}
+                  </span>
+                </div>
               )}
             </div>
 

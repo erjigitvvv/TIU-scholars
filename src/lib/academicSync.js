@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { cleanOrcidId, fetchOrcidProfile, fetchOrcidWorks } from '@/lib/orcid';
+import { cleanOrcidId, fetchOrcidProfile, fetchOrcidWorks, verifyOrcidNameMatch } from '@/lib/orcid';
 import { cleanScopusId, fetchScopusProfile, fetchScopusWorks } from '@/lib/scopus';
 import { extractScholarId, fetchScholarProfile, fetchScholarWorks } from '@/lib/scholar';
 import { fetchByDoi } from '@/lib/crossref';
@@ -17,7 +17,7 @@ function normalizeTitle(title) {
 }
 
 /**
- * 1. ORCID profilini tekshirish va bog'lash
+ * 1. ORCID profilini tekshirish va bog'lash (Anti-Cheating Name & Unique Verification)
  */
 export async function connectScholarOrcid(scholarId, orcidInput) {
   const cleanOrcid = cleanOrcidId(orcidInput);
@@ -25,7 +25,46 @@ export async function connectScholarOrcid(scholarId, orcidInput) {
     return { success: false, error: 'Yaroqsiz ORCID ID formati (masalan: 0000-0002-1825-0097).' };
   }
 
+  const scholar = await prisma.scholarProfile.findUnique({
+    where: { id: scholarId },
+  });
+  if (!scholar) {
+    return { success: false, error: 'Olim profili topilmadi.' };
+  }
+
+  // 1. Anti-Cheating: Unique Constraint Check (Birovning ID sini boshqa odam ololmaydi)
+  const otherScholar = await prisma.scholarProfile.findFirst({
+    where: {
+      orcidId: cleanOrcid,
+      id: { not: scholarId },
+    },
+  });
+  if (otherScholar) {
+    return {
+      success: false,
+      error: `Xavfsizlik cheklovi: Ushbu ORCID ID allaqachon boshqa olim (${otherScholar.fullName}) hisobiga biriktirilgan!`,
+    };
+  }
+
+  // 2. ORCID orcid.org rasmiy bazasidan profilni olish
   const profile = await fetchOrcidProfile(cleanOrcid);
+  if (!profile) {
+    return {
+      success: false,
+      error: 'Bunday ORCID ID bo‘yicha orcid.org rasmiy reyestridan profil topilmadi.',
+    };
+  }
+
+  // 3. Anti-Cheating: Name Verification (Ism va familiya mosligi)
+  if (profile.fullName) {
+    const nameCheck = verifyOrcidNameMatch(scholar.fullName, profile.fullName);
+    if (!nameCheck.match) {
+      return {
+        success: false,
+        error: `Anti-Cheating himoyasi: Kiritilgan ORCID egasi ("${profile.fullName}") sizning F.I.Sh. profilingizga ("${scholar.fullName}") mos kelmadi. Boshqa shaxsning hisobini biriktirish taqiqlanadi!`,
+      };
+    }
+  }
 
   // Olim profilini yangilash
   const updateData = {
@@ -54,7 +93,7 @@ export async function connectScholarOrcid(scholarId, orcidInput) {
 }
 
 /**
- * 2. Scopus Author ID ni tekshirish va bog'lash
+ * 2. Scopus Author ID ni tekshirish va bog'lash (Anti-Cheating himoyasi bilan)
  */
 export async function connectScholarScopus(scholarId, scopusInput) {
   const cleanId = cleanScopusId(scopusInput);
@@ -62,7 +101,39 @@ export async function connectScholarScopus(scholarId, scopusInput) {
     return { success: false, error: 'Yaroqsiz Scopus Author ID (8-12 xonali raqam bo‘lishi kerak).' };
   }
 
+  const scholar = await prisma.scholarProfile.findUnique({
+    where: { id: scholarId },
+  });
+  if (!scholar) {
+    return { success: false, error: 'Olim profili topilmadi.' };
+  }
+
+  // 1. Anti-Cheating: Unique check (boshqa shaxsga biriktirilmaganligi)
+  const otherScholar = await prisma.scholarProfile.findFirst({
+    where: {
+      scopusId: cleanId,
+      id: { not: scholarId },
+    },
+  });
+  if (otherScholar) {
+    return {
+      success: false,
+      error: `Xavfsizlik cheklovi: Ushbu Scopus Author ID allaqachon boshqa olim (${otherScholar.fullName}) hisobiga biriktirilgan!`,
+    };
+  }
+
   const scopusProfile = await fetchScopusProfile(cleanId);
+
+  // 2. Anti-Cheating: Ism mosligini tekshirish (agar profil nomi topilsa)
+  if (scopusProfile?.fullName && scopusProfile.source === 'ELSEVIER_SCOPUS_API') {
+    const nameCheck = verifyOrcidNameMatch(scholar.fullName, scopusProfile.fullName);
+    if (!nameCheck.match) {
+      return {
+        success: false,
+        error: `Anti-Cheating himoyasi: Scopus muallifi ("${scopusProfile.fullName}") sizning F.I.Sh. profilingizga ("${scholar.fullName}") mos kelmadi. Begona olimning ID sini biriktirish taqiqlanadi!`,
+      };
+    }
+  }
 
   const updatedScholar = await prisma.scholarProfile.update({
     where: { id: scholarId },
@@ -83,12 +154,33 @@ export async function connectScholarScopus(scholarId, scopusInput) {
 }
 
 /**
- * 3. Google Scholar profilini tekshirish va bog'lash
+ * 3. Google Scholar profilini tekshirish va bog'lash (Anti-Cheating himoyasi bilan)
  */
 export async function connectScholarGoogle(scholarId, scholarInput) {
   const scholarIdStr = extractScholarId(scholarInput);
   if (!scholarIdStr) {
     return { success: false, error: 'Google Scholar ID yoki havolasi noto‘g‘ri kiritildi.' };
+  }
+
+  const scholar = await prisma.scholarProfile.findUnique({
+    where: { id: scholarId },
+  });
+  if (!scholar) {
+    return { success: false, error: 'Olim profili topilmadi.' };
+  }
+
+  // Anti-Cheating: Boshqa olimga biriktirilmaganligini tekshirish
+  const otherScholar = await prisma.scholarProfile.findFirst({
+    where: {
+      googleScholarId: scholarIdStr,
+      id: { not: scholarId },
+    },
+  });
+  if (otherScholar) {
+    return {
+      success: false,
+      error: `Xavfsizlik cheklovi: Ushbu Google Scholar profili allaqachon boshqa olim (${otherScholar.fullName}) hisobiga biriktirilgan!`,
+    };
   }
 
   const scholarProfile = await fetchScholarProfile(scholarIdStr);

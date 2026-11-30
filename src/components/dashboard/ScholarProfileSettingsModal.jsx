@@ -22,6 +22,9 @@ import {
   EyeOff,
   Sparkles,
   Mail,
+  ExternalLink,
+  Shield,
+  Unlink,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 
@@ -108,6 +111,47 @@ export default function ScholarProfileSettingsModal({
   const [changingPw, setChangingPw] = useState(false);
   const [pwError, setPwError] = useState('');
   const [pwSuccess, setPwSuccess] = useState('');
+
+  // Email change state & toggle
+  const [isEditingEmail, setIsEditingEmail] = useState(false);
+  const [emailForm, setEmailForm] = useState({
+    newEmail: '',
+    currentPassword: '',
+  });
+  const [showEmailPw, setShowEmailPw] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [emailSuccess, setEmailSuccess] = useState('');
+
+  // Integration States & Errors
+  const [connectingOrcid, setConnectingOrcid] = useState(false);
+  const [disconnectingOrcid, setDisconnectingOrcid] = useState(false);
+  const [orcidError, setOrcidError] = useState('');
+
+  const [connectingScopus, setConnectingScopus] = useState(false);
+  const [disconnectingScopus, setDisconnectingScopus] = useState(false);
+  const [scopusError, setScopusError] = useState('');
+
+  const [connectingScholar, setConnectingScholar] = useState(false);
+  const [disconnectingScholar, setDisconnectingScholar] = useState(false);
+  const [scholarError, setScholarError] = useState('');
+
+  // Check for ORCID OAuth redirect params
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('orcid_verified') === '1') {
+        showToast("✓ ORCID hisobingiz OAuth 2.0 orqali rasman tasdiqlandi va bog'landi!");
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, '', newUrl);
+        loadProfileData();
+      } else if (params.get('error')) {
+        showToast(decodeURIComponent(params.get('error')), 'error');
+        const newUrl = window.location.pathname;
+        window.history.replaceState({}, '', newUrl);
+      }
+    }
+  }, []);
 
   // Reset scroll to top when modal opens or mode changes
   useEffect(() => {
@@ -270,30 +314,207 @@ export default function ScholarProfileSettingsModal({
     }
   };
 
-  // ORCID Sync
+  // ORCID Connect Manual with Anti-Cheating
+  const handleConnectOrcid = async () => {
+    if (!profile?.orcidId || !profile.orcidId.trim()) {
+      setOrcidError("Iltimos, ORCID ID raqamingizni kiriting (masalan: 0000-0002-1825-0097)");
+      return;
+    }
+    setOrcidError('');
+    setConnectingOrcid(true);
+    try {
+      const res = await fetch('/api/dashboard/academic-sync/connect-orcid', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orcidId: profile.orcidId.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "ORCID profilini bog'lashda xatolik yuz berdi");
+      }
+      showToast("ORCID muvaffaqiyatli bog'landi va maqolalar sinxronlandi!");
+      await loadProfileData();
+    } catch (err) {
+      setOrcidError(err.message);
+      showToast(err.message, 'error');
+    } finally {
+      setConnectingOrcid(false);
+    }
+  };
+
+  // ORCID Disconnect
+  const handleDisconnectOrcid = async () => {
+    if (!window.confirm("Haqiqatan ham ORCID profilingizni uzmoqchimisiz?")) return;
+    setDisconnectingOrcid(true);
+    try {
+      const res = await fetch('/api/dashboard/academic-sync/disconnect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'orcid' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Ulanishni uzishda xatolik");
+      showToast("ORCID ulanishi bekor qilindi");
+      await loadProfileData();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setDisconnectingOrcid(false);
+    }
+  };
+
+  // ORCID Sync All
   const handleSyncOrcid = async () => {
     if (!profile?.orcidId) {
-      showToast('Avval ORCID ID kiriting', 'error');
+      showToast("Avval ORCID profilini ulang", 'error');
       return;
     }
     setSyncingOrcid(true);
     try {
-      const res = await fetch('/api/dashboard/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...profile,
-          researchInterests: interestTags,
-          syncOrcid: true,
-        }),
+      const res = await fetch('/api/dashboard/academic-sync/sync-all', {
+        method: 'POST',
       });
-      if (!res.ok) throw new Error('ORCID sinxronizatsiyasida xatolik');
-      showToast('ORCID dan nashrlar muvaffaqiyatli yuklab olindi!');
-      loadProfileData();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'ORCID sinxronizatsiyasida xatolik');
+      showToast("ORCID dan barcha nashrlar va iqtiboslar yangilandi!");
+      await loadProfileData();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
       setSyncingOrcid(false);
+    }
+  };
+
+  // Scopus Connect & Disconnect
+  const handleConnectScopus = async () => {
+    if (!profile?.scopusId || !profile.scopusId.trim()) {
+      setScopusError("Scopus Author ID raqamini kiriting (masalan: 57215489600)");
+      return;
+    }
+    setScopusError('');
+    setConnectingScopus(true);
+    try {
+      const res = await fetch('/api/dashboard/academic-sync/connect-scopus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scopusId: profile.scopusId.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Scopus bog'lashda xatolik");
+      showToast("Scopus muvaffaqiyatli bog'landi!");
+      await loadProfileData();
+    } catch (err) {
+      setScopusError(err.message);
+      showToast(err.message, 'error');
+    } finally {
+      setConnectingScopus(false);
+    }
+  };
+
+  const handleDisconnectScopus = async () => {
+    if (!window.confirm("Haqiqatan ham Scopus profilingizni uzmoqchimisiz?")) return;
+    setDisconnectingScopus(true);
+    try {
+      const res = await fetch('/api/dashboard/academic-sync/disconnect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'scopus' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Ulanishni uzishda xatolik");
+      showToast("Scopus ulanishi bekor qilindi");
+      await loadProfileData();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setDisconnectingScopus(false);
+    }
+  };
+
+  // Google Scholar Connect & Disconnect
+  const handleConnectScholar = async () => {
+    if (!profile?.googleScholarUrl || !profile.googleScholarUrl.trim()) {
+      setScholarError("Google Scholar profil havolasi yoki ID raqamini kiriting");
+      return;
+    }
+    setScholarError('');
+    setConnectingScholar(true);
+    try {
+      const res = await fetch('/api/dashboard/academic-sync/connect-scholar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scholarUrlOrId: profile.googleScholarUrl.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Google Scholar bog'lashda xatolik");
+      showToast("Google Scholar muvaffaqiyatli bog'landi!");
+      await loadProfileData();
+    } catch (err) {
+      setScholarError(err.message);
+      showToast(err.message, 'error');
+    } finally {
+      setConnectingScholar(false);
+    }
+  };
+
+  const handleDisconnectScholar = async () => {
+    if (!window.confirm("Haqiqatan ham Google Scholar profilingizni uzmoqchimisiz?")) return;
+    setDisconnectingScholar(true);
+    try {
+      const res = await fetch('/api/dashboard/academic-sync/disconnect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'scholar' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Ulanishni uzishda xatolik");
+      showToast("Google Scholar ulanishi bekor qilindi");
+      await loadProfileData();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setDisconnectingScholar(false);
+    }
+  };
+
+  // Change email
+  const handleChangeEmail = async (e) => {
+    e.preventDefault();
+    setEmailError('');
+    setEmailSuccess('');
+
+    if (!emailForm.newEmail || !emailForm.newEmail.includes('@')) {
+      setEmailError('To\'g\'ri email manzilini kiriting');
+      return;
+    }
+    if (!emailForm.currentPassword) {
+      setEmailError('Joriy parolingizni kiriting');
+      return;
+    }
+
+    setChangingEmail(true);
+    try {
+      const res = await fetch('/api/dashboard/profile/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(emailForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Emailni o\'zgartirishda xatolik');
+
+      setEmailSuccess('Emailingiz muvaffaqiyatli yangilandi!');
+      if (user) user.email = emailForm.newEmail.trim().toLowerCase();
+      setProfile((prev) => ({ ...prev, publicEmail: emailForm.newEmail.trim().toLowerCase() }));
+      showToast('Email muvaffaqiyatli yangilandi!');
+
+      setTimeout(() => {
+        setIsEditingEmail(false);
+        setEmailForm({ newEmail: '', currentPassword: '' });
+      }, 1000);
+    } catch (err) {
+      setEmailError(err.message);
+    } finally {
+      setChangingEmail(false);
     }
   };
 
@@ -770,124 +991,400 @@ export default function ScholarProfileSettingsModal({
                   </div>
                 )}
 
-                {/* 3. XALQARO INTEGRATSIYALAR BO'LIMI */}
+                {/* 3. XALQARO INTEGRATSIYALAR BO'LIMI (Anti-Cheating & Auto-Sync) */}
                 {mode === 'integrations' && (
                   <div className="space-y-5">
+                    {/* Yuqori bildirishnoma */}
                     <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-center">
-                      <h4 className="text-xs font-bold text-blue-900 dark:text-blue-200 inline-flex items-center gap-1.5">
+                      <h4 className="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-200 inline-flex items-center gap-1.5">
                         <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        <span>Xalqaro ilmiy ma'lumotlar bazalari bilan integratsiya</span>
+                        <span>Xalqaro ilmiy ma'lumotlar bazalari va Anti-Cheating tizimi</span>
                       </h4>
                       <p className="text-xs text-blue-700 dark:text-blue-300/80 mt-1 max-w-lg mx-auto">
-                        ORCID, Scopus va Google Scholar profilingizni ulang. Tizim maqolalar va iqtiboslaringizni avtomatik yangilab boradi.
+                        ORCID, Scopus va Google Scholar profilingizni rasman bog'lang. Tizim avtomatik ilmiy bazalar bilan yangilanadi va begonalar ID raqamini o'zlashtirishdan qat'iy himoyalangan.
                       </p>
                     </div>
 
-                    {/* ORCID */}
-                    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 space-y-3">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-[#A6CE39] text-white flex items-center justify-center font-bold text-xs">
+                    {/* 1. ORCID INTEGRATSIYASI (Rasmiy OAuth 2.0 & Anti-Cheating) */}
+                    <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 shadow-xs space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-xl bg-[#A6CE39] text-white flex items-center justify-center font-bold text-sm shadow-xs">
                             iD
-                          </span>
-                          <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                            ORCID ID
-                          </span>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900 dark:text-white">
+                                ORCID Integratsiyasi
+                              </span>
+                              {profile?.isOrcidConnected ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                  <span>Anti-Cheating Tasdiqlangan</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  Ulanmagan
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Xalqaro ochiq tadqiqotchi va ilmiy hissador identifikatori (orcid.org)
+                            </p>
+                          </div>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={handleSyncOrcid}
-                          disabled={syncingOrcid}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
-                        >
-                          <RefreshCw className={`w-3.5 h-3.5 ${syncingOrcid ? 'animate-spin' : ''}`} />
-                          <span>{syncingOrcid ? 'Sinxronlanmoqda...' : 'ORCID dan nashrlarni yuklab olish'}</span>
-                        </button>
                       </div>
 
-                      <input
-                        type="text"
-                        value={profile?.orcidId || ''}
-                        onChange={(e) =>
-                          setProfile((prev) => ({ ...prev, orcidId: e.target.value }))
-                        }
-                        placeholder="0000-0002-1825-0097"
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                      />
+                      {profile?.isOrcidConnected ? (
+                        /* Holat: ORCID Bog'langan va Anti-Cheating tekshiruvidan o'tgan */
+                        <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider block">
+                              Rasman tasdiqlangan ORCID iD
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={`https://orcid.org/${profile.orcidId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sm sm:text-base font-mono font-bold text-emerald-700 dark:text-emerald-200 hover:underline inline-flex items-center gap-1.5"
+                              >
+                                <span>{profile.orcidId}</span>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                            <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
+                              ✓ Ushbu hisob rasmiy tekshiruvdan o'tgan va sizning F.I.Sh. profilingizga qat'iy biriktirilgan.
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={handleSyncOrcid}
+                              disabled={syncingOrcid}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${syncingOrcid ? 'animate-spin' : ''}`} />
+                              <span>{syncingOrcid ? 'Sinxronlanmoqda...' : 'Nashrlarni sinxronlash'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={handleDisconnectOrcid}
+                              disabled={disconnectingOrcid}
+                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-colors cursor-pointer disabled:opacity-50"
+                              title="ORCID profilini uzish"
+                            >
+                              <Unlink className="w-3.5 h-3.5" />
+                              <span>{disconnectingOrcid ? 'Uzilmoqda...' : 'Uzish'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* Holat: ORCID Bog'lanmagan - 1-variant (OAuth 2.0) va 2-variant (Qo'lda tekshirish) */
+                        <div className="space-y-3.5">
+                          {/* 1-variant: Rasmiy OAuth 2.0 (Tavsiya etiladi) */}
+                          <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-50/80 to-teal-50/50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2.5">
+                            <div className="flex items-start gap-2.5">
+                              <Shield className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                              <div className="text-left">
+                                <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                                  1-variant: Rasmiy ORCID OAuth 2.0 orqali biriktirish (Tavsiya etiladi)
+                                </h5>
+                                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                                  ORCID rasmiy tizimiga kirasiz va hisobingiz 1 marta tasdiqlanadi. Begona shaxsning hisobini kiritish (cheating) to'liq istisno qilinadi.
+                                </p>
+                              </div>
+                            </div>
+
+                            <a
+                              href="/api/auth/orcid/authorize"
+                              className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#A6CE39] hover:bg-[#96bd2d] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#A6CE39]/20 transition-all cursor-pointer text-center"
+                            >
+                              <span className="w-4 h-4 rounded-full bg-white text-[#A6CE39] flex items-center justify-center font-bold text-[10px]">
+                                iD
+                              </span>
+                              <span>ORCID orqali rasman bog'lash (OAuth 2.0)</span>
+                            </a>
+                          </div>
+
+                          {/* 2-variant: ORCID ID raqamini kiritish (Anti-Cheating tekshiruvi bilan) */}
+                          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                            <div className="text-left">
+                              <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                                Yoki: ORCID ID raqamini qo'lda tekshirib bog'lash
+                              </h5>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                🛡️ <b>Anti-Cheating:</b> Tizim kiritilgan ID ning egasi (F.I.Sh.) sizning ismingizga mos kelishini orcid.org reyestridan avtomatik tekshiradi.
+                              </p>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="text"
+                                value={profile?.orcidId || ''}
+                                onChange={(e) => {
+                                  setProfile((prev) => ({ ...prev, orcidId: e.target.value }));
+                                  setOrcidError('');
+                                }}
+                                placeholder="0000-0002-1825-0097"
+                                className="flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleConnectOrcid}
+                                disabled={connectingOrcid}
+                                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <RefreshCw className={`w-3.5 h-3.5 ${connectingOrcid ? 'animate-spin' : ''}`} />
+                                <span>{connectingOrcid ? 'Tekshirilmoqda...' : 'Tekshirish va Bog‘lash'}</span>
+                              </button>
+                            </div>
+
+                            {orcidError && (
+                              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300 flex items-start gap-2 text-left">
+                                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                                <span>{orcidError}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Scopus Author ID */}
-                    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-[#FF6C00] text-white font-bold text-[10px]">
-                          Scopus
-                        </span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                          Scopus Author ID
-                        </span>
+                    {/* 2. SCOPUS AUTHOR ID INTEGRATSIYASI */}
+                    <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 shadow-xs space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2.5 py-1 rounded-md bg-[#FF6C00] text-white font-bold text-xs shadow-xs">
+                            Scopus
+                          </span>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900 dark:text-white">
+                                Scopus Author ID
+                              </span>
+                              {profile?.isScopusConnected ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                  <span>Tasdiqlangan</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  Ulanmagan
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Elsevier Scopus xalqaro bazasidagi 8-12 xonali muallif ID raqami
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <input
-                        type="text"
-                        value={profile?.scopusId || ''}
-                        onChange={(e) =>
-                          setProfile((prev) => ({ ...prev, scopusId: e.target.value }))
-                        }
-                        placeholder="Masalan: 57215489600"
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                      />
+
+                      {profile?.isScopusConnected ? (
+                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
+                              Biriktirilgan Scopus ID
+                            </span>
+                            <div className="flex items-center gap-3">
+                              <a
+                                href={`https://www.scopus.com/authid/detail.uri?authorId=${profile.scopusId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sm sm:text-base font-mono font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1.5"
+                              >
+                                <span>{profile.scopusId}</span>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                              <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800">
+                                H-Index: {profile.hIndexScopus || 0}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
+                                Iqtiboslar: {profile.totalCitationsScopus || 0}
+                              </span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleDisconnectScopus}
+                            disabled={disconnectingScopus}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                          >
+                            <Unlink className="w-3.5 h-3.5" />
+                            <span>{disconnectingScopus ? 'Uzilmoqda...' : 'Uzish'}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              value={profile?.scopusId || ''}
+                              onChange={(e) => {
+                                setProfile((prev) => ({ ...prev, scopusId: e.target.value }));
+                                setScopusError('');
+                              }}
+                              placeholder="Masalan: 57215489600"
+                              className="flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleConnectScopus}
+                              disabled={connectingScopus}
+                              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#FF6C00] hover:bg-[#e66100] text-white shadow-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${connectingScopus ? 'animate-spin' : ''}`} />
+                              <span>{connectingScopus ? 'Tekshirilmoqda...' : 'Tekshirish va Bog‘lash'}</span>
+                            </button>
+                          </div>
+
+                          {scopusError && (
+                            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300 flex items-start gap-2 text-left">
+                              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                              <span>{scopusError}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Google Scholar URL */}
-                    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-[10px]">
-                          G
-                        </span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                          Google Scholar Profil Havolasi
-                        </span>
+                    {/* 3. GOOGLE SCHOLAR INTEGRATSIYASI */}
+                    <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 shadow-xs space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+                            G
+                          </span>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900 dark:text-white">
+                                Google Scholar
+                              </span>
+                              {profile?.isScholarConnected ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                  <span>Tasdiqlangan</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  Ulanmagan
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Google Scholar iqtiboslar va H-Index ko'rsatkichlari
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <input
-                        type="text"
-                        value={profile?.googleScholarUrl || ''}
-                        onChange={(e) =>
-                          setProfile((prev) => ({ ...prev, googleScholarUrl: e.target.value }))
-                        }
-                        placeholder="https://scholar.google.com/citations?user=..."
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                      />
+
+                      {profile?.isScholarConnected ? (
+                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
+                              Biriktirilgan Google Scholar profili
+                            </span>
+                            <div className="flex items-center gap-3">
+                              <a
+                                href={profile.googleScholarUrl || `https://scholar.google.com/citations?user=${profile.googleScholarId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1.5 max-w-xs truncate"
+                              >
+                                <span>{profile.googleScholarId || 'Profil havolasi'}</span>
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                              </a>
+                              <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800">
+                                H-Index: {profile.hIndexScholar || 0}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
+                                Iqtiboslar: {profile.totalCitationsScholar || 0}
+                              </span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleDisconnectScholar}
+                            disabled={disconnectingScholar}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                          >
+                            <Unlink className="w-3.5 h-3.5" />
+                            <span>{disconnectingScholar ? 'Uzilmoqda...' : 'Uzish'}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                              type="text"
+                              value={profile?.googleScholarUrl || ''}
+                              onChange={(e) => {
+                                setProfile((prev) => ({ ...prev, googleScholarUrl: e.target.value }));
+                                setScholarError('');
+                              }}
+                              placeholder="https://scholar.google.com/citations?user=..."
+                              className="flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleConnectScholar}
+                              disabled={connectingScholar}
+                              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors shrink-0 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <RefreshCw className={`w-3.5 h-3.5 ${connectingScholar ? 'animate-spin' : ''}`} />
+                              <span>{connectingScholar ? 'Tekshirilmoqda...' : 'Tekshirish va Bog‘lash'}</span>
+                            </button>
+                          </div>
+
+                          {scholarError && (
+                            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300 flex items-start gap-2 text-left">
+                              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                              <span>{scholarError}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    {/* ResearchGate va Web of Science */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          ResearchGate profili
-                        </label>
-                        <input
-                          type="text"
-                          value={socialLinks.researchGate}
-                          onChange={(e) =>
-                            setSocialLinks((prev) => ({ ...prev, researchGate: e.target.value }))
-                          }
-                          placeholder="https://www.researchgate.net/profile/..."
-                          className="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Web of Science (ResearcherID)
-                        </label>
-                        <input
-                          type="text"
-                          value={socialLinks.wos}
-                          onChange={(e) =>
-                            setSocialLinks((prev) => ({ ...prev, wos: e.target.value }))
-                          }
-                          placeholder="Masalan: AAB-1234-2024"
-                          className="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        />
+                    {/* 4. QO'SHIMCHA ILMIY HAVOLALAR (ResearchGate va Web of Science) */}
+                    <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 shadow-xs space-y-3">
+                      <h5 className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        Boshqa ilmiy tarmoqlar
+                      </h5>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                            ResearchGate profili
+                          </label>
+                          <input
+                            type="text"
+                            value={socialLinks.researchGate}
+                            onChange={(e) =>
+                              setSocialLinks((prev) => ({ ...prev, researchGate: e.target.value }))
+                            }
+                            placeholder="https://www.researchgate.net/profile/..."
+                            className="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+                            Web of Science (ResearcherID)
+                          </label>
+                          <input
+                            type="text"
+                            value={socialLinks.wos}
+                            onChange={(e) =>
+                              setSocialLinks((prev) => ({ ...prev, wos: e.target.value }))
+                            }
+                            placeholder="Masalan: AAB-1234-2024"
+                            className="w-full px-3 py-2 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -896,25 +1393,127 @@ export default function ScholarProfileSettingsModal({
                 {/* 4. XAVFSIZLIK VA HISOB BO'LIMI */}
                 {mode === 'security' && (
                   <div className="space-y-4 max-w-lg mx-auto">
-                    {/* Kirish Emaili Kartasi (User requested: "xavfsizlik modalida mail bolsin") */}
-                    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 flex items-center justify-between gap-3 shadow-xs">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
-                          <Mail className="w-5 h-5" />
+                    {/* Kirish Emaili Kartasi (Qalam iconi bilan o'zgartirish rejimi) */}
+                    {!isEditingEmail ? (
+                      <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 flex items-center justify-between gap-3 shadow-xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                            <Mail className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0 text-left">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                              Kirish emaili (Login Email)
+                            </span>
+                            <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                              {user?.email || profile?.publicEmail || 'scholar@tiu.uz'}
+                            </span>
+                          </div>
                         </div>
-                        <div className="min-w-0 text-left">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                            Kirish emaili (Login Email)
-                          </span>
-                          <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
-                            {user?.email || profile?.publicEmail || 'scholar@tiu.uz'}
-                          </span>
-                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditingEmail(true);
+                            setEmailForm({
+                              newEmail: user?.email || profile?.publicEmail || '',
+                              currentPassword: '',
+                            });
+                            setEmailError('');
+                            setEmailSuccess('');
+                          }}
+                          className="p-2.5 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-transparent hover:border-blue-200 dark:border-blue-800 transition-colors cursor-pointer group shrink-0"
+                          title="Emailni o'zgartirish"
+                        >
+                          <Edit3 className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                        </button>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                        Asosiy login
-                      </span>
-                    </div>
+                    ) : (
+                      /* Qalam bosilganda ochiladigan Email yangilash formasi */
+                      <form
+                        onSubmit={handleChangeEmail}
+                        className="p-4 sm:p-5 rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-950/20 space-y-4 shadow-sm"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-blue-100 dark:border-blue-900/50">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                            <Mail className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <span>Kirish emailini o'zgartirish</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingEmail(false)}
+                            className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
+                          >
+                            Bekor qilish
+                          </button>
+                        </div>
+
+                        {emailError && (
+                          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center justify-center gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                            <span>{emailError}</span>
+                          </div>
+                        )}
+
+                        {emailSuccess && (
+                          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            <span>{emailSuccess}</span>
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-left">
+                            Yangi email manzili
+                          </label>
+                          <input
+                            type="email"
+                            value={emailForm.newEmail}
+                            onChange={(e) =>
+                              setEmailForm((prev) => ({ ...prev, newEmail: e.target.value }))
+                            }
+                            placeholder="nomi@tiu.uz"
+                            className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-left">
+                            Joriy hisob paroli (tasdiqlash uchun)
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showEmailPw ? 'text' : 'password'}
+                              value={emailForm.currentPassword}
+                              onChange={(e) =>
+                                setEmailForm((prev) => ({ ...prev, currentPassword: e.target.value }))
+                              }
+                              placeholder="Joriy parolingiz..."
+                              className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 pr-10"
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowEmailPw(!showEmailPw)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            >
+                              {showEmailPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="pt-1 text-center">
+                          <button
+                            type="submit"
+                            disabled={changingEmail}
+                            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all cursor-pointer disabled:opacity-50"
+                          >
+                            <Mail className="w-4 h-4" />
+                            <span>{changingEmail ? 'Yangilanmoqda...' : 'Emailni yangilash'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
 
                     {/* Parol kartasi (Qalam iconi bilan o'zgartirish rejimi) */}
                     {!isEditingPassword ? (
@@ -940,11 +1539,10 @@ export default function ScholarProfileSettingsModal({
                             setPwError('');
                             setPwSuccess('');
                           }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800 transition-colors cursor-pointer group"
-                          title="Parolni tahrirlash"
+                          className="p-2.5 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 border border-transparent hover:border-blue-200 dark:border-blue-800 transition-colors cursor-pointer group shrink-0"
+                          title="Parolni o'zgartirish"
                         >
-                          <Edit3 className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-                          <span>Parolni o'zgartirish</span>
+                          <Edit3 className="w-4 h-4 group-hover:scale-110 transition-transform" />
                         </button>
                       </div>
                     ) : (

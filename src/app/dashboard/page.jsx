@@ -11,7 +11,6 @@ import {
   Clock,
   XCircle,
   Plus,
-  UserCog,
   ArrowRight,
   Megaphone,
 } from 'lucide-react';
@@ -281,13 +280,6 @@ export default async function DashboardOverview() {
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             {t.addPub}
-          </Link>
-          <Link
-            href="/dashboard/profile"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white/85 hover:bg-white dark:bg-slate-900/75 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-xs transition-all whitespace-nowrap"
-          >
-            <UserCog className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-            {t.editProfile}
           </Link>
         </div>
       </div>

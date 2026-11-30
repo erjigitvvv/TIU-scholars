@@ -10,6 +10,52 @@ export function cleanOrcidId(orcidId) {
 }
 
 /**
+ * Ism-sharifni taqqoslash uchun harflarni normallashtirish (Kirill/Lotin transliteratsiya)
+ */
+export function normalizeScholarName(raw = '') {
+  if (!raw) return '';
+  const cyrMap = {
+    а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j',
+    з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o',
+    п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts',
+    ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+    ў: "o", ғ: "g", қ: 'q', ҳ: 'h',
+  };
+  let str = String(raw).toLowerCase().trim();
+  str = str.replace(/^(prof\.|professor|dr\.|dots\.|dotsent|phd|dsc)\s+/gi, '');
+  let res = '';
+  for (const ch of str) {
+    res += cyrMap[ch] !== undefined ? cyrMap[ch] : ch;
+  }
+  return res.replace(/[^a-z0-9]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Anti-Cheating: Kiritilgan ORCID dagi ism-sharif olimning TIU profiliga mos kelishini tekshirish
+ */
+export function verifyOrcidNameMatch(scholarName, orcidFullName) {
+  if (!scholarName || !orcidFullName) return { match: true, reason: 'NAME_EMPTY' };
+  const normA = normalizeScholarName(scholarName).split(' ').filter((w) => w.length >= 3);
+  const normB = normalizeScholarName(orcidFullName).split(' ').filter((w) => w.length >= 3);
+
+  if (normA.length === 0 || normB.length === 0) return { match: true, reason: 'TOO_SHORT' };
+
+  for (const wA of normA) {
+    for (const wB of normB) {
+      if (wA === wB) return { match: true, sharedWord: wA };
+      // Boshlanishi o'xshash bo'lsa (masalan: sadikov vs sadikova yoki sodiqov vs sadikov)
+      if (wA.length >= 5 && wB.length >= 5) {
+        if (wA.startsWith(wB.slice(0, 4)) || wB.startsWith(wA.slice(0, 4))) {
+          return { match: true, sharedWord: wA };
+        }
+      }
+    }
+  }
+
+  return { match: false, scholarName, orcidFullName };
+}
+
+/**
  * Olimning rasmiy ORCID profilini va tashqi ID larini (Scopus ID, ResearcherID) olish
  */
 export async function fetchOrcidProfile(orcidId) {
