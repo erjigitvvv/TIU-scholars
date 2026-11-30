@@ -11,8 +11,6 @@ import {
   Moon,
   Sun,
   ChevronRight,
-  Sparkles,
-  Award,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 import ScholarProfileSettingsModal from './ScholarProfileSettingsModal';
@@ -20,12 +18,11 @@ import ScholarProfileSettingsModal from './ScholarProfileSettingsModal';
 export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileChange }) {
   const [isOpen, setIsOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [activeModalTab, setActiveModalTab] = useState('personal');
+  const [activeModalSection, setActiveModalSection] = useState('personal'); // personal | bio | integrations | security
   const [darkMode, setDarkMode] = useState(false);
   const [scholar, setScholar] = useState(user?.scholarProfile || null);
 
   const containerRef = useRef(null);
-  const timeoutRef = useRef(null);
 
   // Sync scholar info when user prop changes
   useEffect(() => {
@@ -65,20 +62,9 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMouseEnter = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setIsOpen(true);
-  };
-
-  const handleMouseLeave = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => {
-      setIsOpen(false);
-    }, 220);
-  };
-
-  const openSectionModal = (tabName) => {
-    setActiveModalTab(tabName);
+  // Har bir bo'limni alohida modalda ochish
+  const openSectionModal = (sectionName) => {
+    setActiveModalSection(sectionName);
     setIsOpen(false);
     setModalOpen(true);
   };
@@ -98,18 +84,14 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
 
   return (
     <>
-      <div
-        ref={containerRef}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        className="relative inline-block text-left"
-      >
-        {/* Round Avatar Button next to Notification Bell */}
+      <div ref={containerRef} className="relative inline-block text-left">
+        {/* Round Avatar Button: BOSILGANDA OCHILADI (onClick toggle) */}
         <button
           type="button"
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
           className="relative flex items-center justify-center p-0.5 rounded-full transition-transform hover:scale-105 active:scale-95 focus:outline-hidden group cursor-pointer"
+          title="Profil menyusi"
         >
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full p-0.5 bg-gradient-to-tr from-blue-600 via-indigo-500 to-sky-400 group-hover:shadow-md group-hover:shadow-blue-500/25 transition-all">
             <div className="w-full h-full rounded-full overflow-hidden bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-900">
@@ -127,7 +109,7 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
           <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-slate-950 rounded-full shadow-xs" />
         </button>
 
-        {/* Floating Animated DropDown matching reference mockup */}
+        {/* Floating Animated DropDown Panel (Faqat bosilganda ochiladi) */}
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -135,7 +117,7 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.95 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute right-0 top-full mt-2.5 w-72 sm:w-80 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xl p-4 space-y-3 z-[110]"
+              className="absolute right-0 top-full mt-2.5 w-72 sm:w-80 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xl p-4 space-y-2.5 z-[110]"
             >
               {/* Top User Info Header */}
               <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -160,18 +142,7 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
                 </div>
               </div>
 
-              {/* Status / Role Card (Matching reference 'Upgrade profile PRO' card) */}
-              <div className="p-3 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-between shadow-md shadow-blue-500/15">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span className="text-xs font-bold truncate">TIU Tadqiqotchi</span>
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-white/20 backdrop-blur-md text-white border border-white/30">
-                  Faol
-                </span>
-              </div>
-
-              {/* Navigation Menu Items with Icons */}
+              {/* Navigation Menu Items with Icons (Har biri alohida modalda ochiladi) */}
               <div className="space-y-1">
                 {[
                   {
@@ -226,7 +197,7 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
                 })}
               </div>
 
-              {/* Theme Toggle (Dark Mode switch matching mockup) */}
+              {/* Theme Toggle (Dark Mode switch) */}
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between px-2.5 py-1.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
                   {darkMode ? <Moon className="w-4 h-4 text-sky-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
@@ -247,7 +218,7 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
                 </button>
               </div>
 
-              {/* Bottom Logout Button (Styled as light-red card matching mockup) */}
+              {/* Bottom Logout Button */}
               <div className="pt-1">
                 <button
                   type="button"
@@ -263,11 +234,11 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
         </AnimatePresence>
       </div>
 
-      {/* Interactive Modal */}
+      {/* Har bir bo'lim uchun alohida ochiladigan modal */}
       <ScholarProfileSettingsModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        initialTab={activeModalTab}
+        initialTab={activeModalSection}
         user={user}
         onProfileUpdated={(updated) => {
           setScholar((prev) => ({ ...prev, ...updated }));

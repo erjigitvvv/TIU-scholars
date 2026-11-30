@@ -17,14 +17,43 @@ import {
   AlertCircle,
   CheckCircle2,
   Lock,
-  Globe,
   Plus,
   Eye,
   EyeOff,
   Sparkles,
-  ExternalLink,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
+
+const MODAL_CONFIG = {
+  personal: {
+    title: "Shaxsiy ma'lumotlar",
+    subtitle: "Profil surati, F.I.Sh., fakultet, kafedra, daraja va lavozim sozlamalari",
+    icon: User,
+    iconColor: 'text-blue-600 dark:text-blue-400',
+    iconBg: 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800/60',
+  },
+  bio: {
+    title: "Ilmiy biografiya va yo'nalishlar",
+    subtitle: "Ilmiy faoliyat haqida sharh, 3 tildagi biografiya va tadqiqot yo'nalishlari",
+    icon: BookOpen,
+    iconColor: 'text-indigo-600 dark:text-indigo-400',
+    iconBg: 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800/60',
+  },
+  integrations: {
+    title: "Xalqaro ilmiy integratsiyalar",
+    subtitle: "ORCID, Scopus, Google Scholar, ResearchGate va Web of Science profillarini ulash",
+    icon: Link2,
+    iconColor: 'text-emerald-600 dark:text-emerald-400',
+    iconBg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/60',
+  },
+  security: {
+    title: "Xavfsizlik va parol",
+    subtitle: "Kabinet parolini yangilash va hisob xavfsizligini ta'minlash",
+    icon: ShieldCheck,
+    iconColor: 'text-amber-600 dark:text-amber-400',
+    iconBg: 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/60',
+  },
+};
 
 export default function ScholarProfileSettingsModal({
   isOpen,
@@ -33,7 +62,10 @@ export default function ScholarProfileSettingsModal({
   user,
   onProfileUpdated,
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab); // personal | bio | integrations | security
+  const mode = initialTab || 'personal'; // personal | bio | integrations | security
+  const config = MODAL_CONFIG[mode] || MODAL_CONFIG.personal;
+  const HeaderIcon = config.icon;
+
   const [bioLang, setBioLang] = useState('uz'); // uz | ru | en
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,19 +107,12 @@ export default function ScholarProfileSettingsModal({
   const [pwError, setPwError] = useState('');
   const [pwSuccess, setPwSuccess] = useState('');
 
-  // Keep active tab in sync when opened from different menu items
-  useEffect(() => {
-    if (initialTab) {
-      setActiveTab(initialTab);
-    }
-  }, [initialTab, isOpen]);
-
-  // Reset scroll to top when opened or tab changed
+  // Reset scroll to top when modal opens or mode changes
   useEffect(() => {
     if (isOpen && scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
-  }, [isOpen, activeTab]);
+  }, [isOpen, mode]);
 
   // Load initial data
   useEffect(() => {
@@ -232,6 +257,10 @@ export default function ScholarProfileSettingsModal({
       if (onProfileUpdated) {
         onProfileUpdated(payload);
       }
+
+      setTimeout(() => {
+        onClose();
+      }, 700);
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -298,6 +327,10 @@ export default function ScholarProfileSettingsModal({
       setPwSuccess('Parolingiz muvaffaqiyatli yangilandi!');
       setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       showToast('Parolingiz yangilandi!');
+
+      setTimeout(() => {
+        onClose();
+      }, 900);
     } catch (err) {
       setPwError(err.message);
     } finally {
@@ -313,7 +346,7 @@ export default function ScholarProfileSettingsModal({
         {/* Backdrop click dismiss */}
         <div className="fixed inset-0" onClick={onClose} />
 
-        {/* Modal Card - Perfectly Centered */}
+        {/* Modal Card - Dedicated Section Modal (Perfect Centering) */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -321,7 +354,7 @@ export default function ScholarProfileSettingsModal({
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden z-10 my-auto max-h-[90vh]"
         >
-          {/* Header - Centered */}
+          {/* Header - Centered & Customized for this specific section */}
           <div className="relative p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 text-center">
             <button
               onClick={onClose}
@@ -331,48 +364,17 @@ export default function ScholarProfileSettingsModal({
               <X className="w-5 h-5" />
             </button>
 
-            <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-600 dark:text-blue-400 mb-1.5 shadow-xs">
-              <Sparkles className="w-5 h-5" />
+            <div
+              className={`inline-flex items-center justify-center w-11 h-11 rounded-2xl border ${config.iconBg} ${config.iconColor} mb-2 shadow-xs`}
+            >
+              <HeaderIcon className="w-5 h-5" />
             </div>
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Olim profili sozlamalari
+              {config.title}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-0.5">
-              Shaxsiy ma'lumotlar, ilmiy biografiya, integratsiya va xavfsizlik
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-0.5">
+              {config.subtitle}
             </p>
-          </div>
-
-          {/* Navigation Tabs - Centered */}
-          <div className="px-4 pt-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1.5 sm:gap-2 overflow-x-auto bg-white dark:bg-slate-900">
-            {[
-              { id: 'personal', label: 'Shaxsiy', icon: User },
-              { id: 'bio', label: 'Biografiya', icon: BookOpen },
-              { id: 'integrations', label: 'Integratsiya', icon: Link2 },
-              { id: 'security', label: 'Xavfsizlik', icon: ShieldCheck },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-1.5 sm:gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all relative whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'text-blue-600 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/50'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/50'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                  <span>{tab.label}</span>
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTabUnderline"
-                      className="absolute bottom-0 left-2 right-2 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full"
-                    />
-                  )}
-                </button>
-              );
-            })}
           </div>
 
           {/* Toast Notification */}
@@ -398,19 +400,19 @@ export default function ScholarProfileSettingsModal({
             )}
           </AnimatePresence>
 
-          {/* Modal Body / Tab Contents */}
+          {/* Modal Body / Dedicated Section Content */}
           <div ref={scrollRef} className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-6">
             {loading ? (
               <div className="py-16 flex flex-col items-center justify-center text-slate-400 gap-3">
                 <RefreshCw className="w-6 h-6 animate-spin text-blue-500" />
-                <span className="text-xs">Profil ma'lumotlari yuklanmoqda...</span>
+                <span className="text-xs">Ma'lumotlar yuklanmoqda...</span>
               </div>
             ) : (
               <>
-                {/* 1. SHAXSIY BO'LIM */}
-                {activeTab === 'personal' && (
+                {/* 1. SHAXSIY MA'LUMOTLAR BO'LIMI */}
+                {mode === 'personal' && (
                   <div className="space-y-6">
-                    {/* Markazdagi Yumaloq Profil Rasmi, F.I.Sh. va Boshqaruv */}
+                    {/* Markazdagi Yumaloq Profil Rasmi va F.I.Sh. */}
                     <div className="flex flex-col items-center justify-center text-center p-6 rounded-3xl bg-gradient-to-b from-slate-50 to-white dark:from-slate-950/60 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3.5">
                       {/* Yumaloq Avatar va Ramka */}
                       <div className="relative group mx-auto">
@@ -613,8 +615,8 @@ export default function ScholarProfileSettingsModal({
                   </div>
                 )}
 
-                {/* 2. BIOGRAFIYA BO'LIMI */}
-                {activeTab === 'bio' && (
+                {/* 2. BIOGRAFIYA VA YO'NALISHLAR BO'LIMI */}
+                {mode === 'bio' && (
                   <div className="space-y-6">
                     {/* Ilmiy faoliyat haqida */}
                     <div>
@@ -638,7 +640,7 @@ export default function ScholarProfileSettingsModal({
                             Biografiya matni (3 ta tilda)
                           </label>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                            Har bir til yorlig'ini tanlab, tegishli tildagi matnni kiriting
+                            Tegishli til yorlig'ini tanlab, matnni kiriting
                           </span>
                         </div>
 
@@ -700,7 +702,7 @@ export default function ScholarProfileSettingsModal({
                       )}
                     </div>
 
-                    {/* Ilmiy yo'nalishlar (Tags/Chips - Markazlashgan) */}
+                    {/* Ilmiy yo'nalishlar (Tags/Chips) */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                         Ilmiy yo'nalishlar (Interactive Tags)
@@ -765,8 +767,8 @@ export default function ScholarProfileSettingsModal({
                   </div>
                 )}
 
-                {/* 3. INTEGRATSIYA BO'LIMI */}
-                {activeTab === 'integrations' && (
+                {/* 3. XALQARO INTEGRATSIYALAR BO'LIMI */}
+                {mode === 'integrations' && (
                   <div className="space-y-5">
                     <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-center">
                       <h4 className="text-xs font-bold text-blue-900 dark:text-blue-200 inline-flex items-center gap-1.5">
@@ -889,7 +891,7 @@ export default function ScholarProfileSettingsModal({
                 )}
 
                 {/* 4. XAVFSIZLIK BO'LIMI */}
-                {activeTab === 'security' && (
+                {mode === 'security' && (
                   <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg mx-auto">
                     <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
                       <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -1008,7 +1010,7 @@ export default function ScholarProfileSettingsModal({
               Yopish
             </button>
 
-            {activeTab !== 'security' && (
+            {mode !== 'security' && (
               <button
                 type="button"
                 onClick={handleSaveProfile}
