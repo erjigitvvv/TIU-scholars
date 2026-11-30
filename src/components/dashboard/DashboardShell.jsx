@@ -124,7 +124,6 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
     { href: '/dashboard/grants', label: t.grants, icon: Briefcase },
     { href: '/dashboard/supervisions', label: t.supervisions, icon: GraduationCap },
     { href: '/dashboard/announcements', label: t.announcements, icon: Megaphone },
-    { href: '/dashboard/profile', label: t.profile, icon: User },
   ];
 
   const isActive = (item) =>
@@ -169,11 +168,8 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
 
       {/* Scholar Mini Card */}
       {scholar && (
-        <Link
-          href="/dashboard/profile"
-          onClick={() => isMobile && setMobileOpen(false)}
-          className="p-3.5 mx-3 mt-4 neu-card-sm rounded-2xl flex items-center gap-3 hover:border-blue-300 dark:hover:border-blue-700 transition-all cursor-pointer group"
-          title={t.profile}
+        <div
+          className="p-3.5 mx-3 mt-4 neu-card-sm rounded-2xl flex items-center gap-3"
         >
           <ScholarAvatar
             fullName={scholar.fullName}
@@ -182,14 +178,14 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
             size="md"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-xs leading-snug truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+            <p className="text-xs leading-snug truncate">
               {renderTwoToneName(scholar.fullName)}
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
               {scholar.academicDegree} • {scholar.tiuScore?.toFixed ? scholar.tiuScore.toFixed(1) : scholar.tiuScore} ball
             </p>
           </div>
-        </Link>
+        </div>
       )}
 
       {/* Navigation */}

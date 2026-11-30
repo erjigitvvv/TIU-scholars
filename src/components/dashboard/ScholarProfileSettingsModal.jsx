@@ -21,6 +21,7 @@ import {
   Eye,
   EyeOff,
   Sparkles,
+  Mail,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 
@@ -47,8 +48,8 @@ const MODAL_CONFIG = {
     iconBg: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/60',
   },
   security: {
-    title: "Xavfsizlik va parol",
-    subtitle: "Kabinet parolini yangilash va hisob xavfsizligini ta'minlash",
+    title: "Xavfsizlik va hisob",
+    subtitle: "Kirish emaili va kabinet parolini boshqarish",
     icon: ShieldCheck,
     iconColor: 'text-amber-600 dark:text-amber-400',
     iconBg: 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/60',
@@ -95,7 +96,8 @@ export default function ScholarProfileSettingsModal({
     website: '',
   });
 
-  // Password change state
+  // Password change state & toggle
+  const [isEditingPassword, setIsEditingPassword] = useState(false);
   const [pwForm, setPwForm] = useState({
     currentPassword: '',
     newPassword: '',
@@ -329,8 +331,9 @@ export default function ScholarProfileSettingsModal({
       showToast('Parolingiz yangilandi!');
 
       setTimeout(() => {
+        setIsEditingPassword(false);
         onClose();
-      }, 900);
+      }, 1000);
     } catch (err) {
       setPwError(err.message);
     } finally {
@@ -508,11 +511,11 @@ export default function ScholarProfileSettingsModal({
                       </div>
                     </div>
 
-                    {/* Fakultet va Kafedra Dropdownlari */}
+                    {/* Fakultet va Kafedra Dropdownlari (Toza labelsiz) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Fakultet (Drop-down)
+                          Fakultet
                         </label>
                         <select
                           value={selectedFacultyId}
@@ -537,7 +540,7 @@ export default function ScholarProfileSettingsModal({
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Kafedra / Departament (Drop-down)
+                          Kafedra / Departament
                         </label>
                         <select
                           value={profile?.departmentId || ''}
@@ -556,11 +559,11 @@ export default function ScholarProfileSettingsModal({
                       </div>
                     </div>
 
-                    {/* Ilmiy daraja va Ilmiy unvon Dropdownlari */}
+                    {/* Ilmiy daraja va Ilmiy unvon Dropdownlari (Toza labelsiz) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Ilmiy daraja (Degree drop-down)
+                          Ilmiy daraja
                         </label>
                         <select
                           value={profile?.academicDegree || ''}
@@ -579,7 +582,7 @@ export default function ScholarProfileSettingsModal({
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Ilmiy unvon (Title drop-down)
+                          Ilmiy unvon
                         </label>
                         <select
                           value={profile?.academicTitle || ''}
@@ -597,10 +600,10 @@ export default function ScholarProfileSettingsModal({
                       </div>
                     </div>
 
-                    {/* Lavozimi (Labelda kiritish) */}
+                    {/* Lavozimi */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Lavozimi (Masalan: IT department rahbari, Kafedra mudiri, Dotsent)
+                        Lavozimi
                       </label>
                       <input
                         type="text"
@@ -609,7 +612,7 @@ export default function ScholarProfileSettingsModal({
                           setProfile((prev) => ({ ...prev, positionUz: e.target.value }))
                         }
                         className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        placeholder="Masalan: IT department rahbari / Kafedra mudiri"
+                        placeholder="Masalan: IT departamenti rahbari, Kafedra mudiri"
                       />
                     </div>
                   </div>
@@ -890,111 +893,172 @@ export default function ScholarProfileSettingsModal({
                   </div>
                 )}
 
-                {/* 4. XAVFSIZLIK BO'LIMI */}
+                {/* 4. XAVFSIZLIK VA HISOB BO'LIMI */}
                 {mode === 'security' && (
-                  <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg mx-auto">
-                    <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
-                      <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                          Kabinet xavfsizligi va parol yangilash
-                        </h4>
-                        <p className="text-xs text-amber-700 dark:text-amber-300/80 mt-0.5">
-                          Profil parolingizni muntazam ravishda yangilab turing. Yangi parol kamida 6 ta belgidan iborat bo'lishi kerak.
-                        </p>
-                      </div>
-                    </div>
-
-                    {pwError && (
-                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center justify-center gap-2">
-                        <AlertCircle className="w-4 h-4 shrink-0" />
-                        <span>{pwError}</span>
-                      </div>
-                    )}
-
-                    {pwSuccess && (
-                      <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 shrink-0" />
-                        <span>{pwSuccess}</span>
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Joriy parol
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showCurrentPw ? 'text' : 'password'}
-                          value={pwForm.currentPassword}
-                          onChange={(e) =>
-                            setPwForm((prev) => ({ ...prev, currentPassword: e.target.value }))
-                          }
-                          placeholder="Joriy parolingiz..."
-                          className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 pr-10"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowCurrentPw(!showCurrentPw)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                        >
-                          {showCurrentPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Yangi parol
-                        </label>
-                        <div className="relative">
-                          <input
-                            type={showNewPw ? 'text' : 'password'}
-                            value={pwForm.newPassword}
-                            onChange={(e) =>
-                              setPwForm((prev) => ({ ...prev, newPassword: e.target.value }))
-                            }
-                            placeholder="Kamida 6 ta belgi"
-                            className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 pr-10"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowNewPw(!showNewPw)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                          >
-                            {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
+                  <div className="space-y-4 max-w-lg mx-auto">
+                    {/* Kirish Emaili Kartasi (User requested: "xavfsizlik modalida mail bolsin") */}
+                    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 flex items-center justify-between gap-3 shadow-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                          <Mail className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0 text-left">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                            Kirish emaili (Login Email)
+                          </span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white truncate block">
+                            {user?.email || profile?.publicEmail || 'scholar@tiu.uz'}
+                          </span>
                         </div>
                       </div>
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
+                        Asosiy login
+                      </span>
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Yangi parolni tasdiqlash
-                        </label>
-                        <input
-                          type={showNewPw ? 'text' : 'password'}
-                          value={pwForm.confirmPassword}
-                          onChange={(e) =>
-                            setPwForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
-                          }
-                          placeholder="Parolni qayta kiriting"
-                          className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        />
+                    {/* Parol kartasi (Qalam iconi bilan o'zgartirish rejimi) */}
+                    {!isEditingPassword ? (
+                      <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/60 flex items-center justify-between gap-3 shadow-xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                            <Lock className="w-5 h-5" />
+                          </div>
+                          <div className="min-w-0 text-left">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                              Hisob paroli
+                            </span>
+                            <span className="text-sm font-mono tracking-widest text-slate-800 dark:text-slate-200 font-bold block">
+                              ••••••••••••
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditingPassword(true);
+                            setPwError('');
+                            setPwSuccess('');
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800 transition-colors cursor-pointer group"
+                          title="Parolni tahrirlash"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+                          <span>Parolni o'zgartirish</span>
+                        </button>
                       </div>
-                    </div>
-
-                    <div className="pt-2 text-center">
-                      <button
-                        type="submit"
-                        disabled={changingPw}
-                        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all cursor-pointer"
+                    ) : (
+                      /* Qalam bosilganda ochiladigan Parolni yangilash formasi */
+                      <form
+                        onSubmit={handleChangePassword}
+                        className="p-4 sm:p-5 rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-950/20 space-y-4 shadow-sm"
                       >
-                        <Lock className="w-4 h-4" />
-                        <span>{changingPw ? 'Yangilanmoqda...' : 'Parolni yangilash'}</span>
-                      </button>
-                    </div>
-                  </form>
+                        <div className="flex items-center justify-between pb-2 border-b border-blue-100 dark:border-blue-900/50">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                            <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                            <span>Parolni yangilash</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingPassword(false)}
+                            className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 font-semibold cursor-pointer"
+                          >
+                            Bekor qilish
+                          </button>
+                        </div>
+
+                        {pwError && (
+                          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center justify-center gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                            <span>{pwError}</span>
+                          </div>
+                        )}
+
+                        {pwSuccess && (
+                          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            <span>{pwSuccess}</span>
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-left">
+                            Joriy parol
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showCurrentPw ? 'text' : 'password'}
+                              value={pwForm.currentPassword}
+                              onChange={(e) =>
+                                setPwForm((prev) => ({ ...prev, currentPassword: e.target.value }))
+                              }
+                              placeholder="Joriy parolingiz..."
+                              className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 pr-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowCurrentPw(!showCurrentPw)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            >
+                              {showCurrentPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-left">
+                              Yangi parol
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={showNewPw ? 'text' : 'password'}
+                                value={pwForm.newPassword}
+                                onChange={(e) =>
+                                  setPwForm((prev) => ({ ...prev, newPassword: e.target.value }))
+                                }
+                                placeholder="Kamida 6 ta belgi"
+                                className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500 pr-10"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setShowNewPw(!showNewPw)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                              >
+                                {showNewPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 text-left">
+                              Yangi parolni tasdiqlash
+                            </label>
+                            <input
+                              type={showNewPw ? 'text' : 'password'}
+                              value={pwForm.confirmPassword}
+                              onChange={(e) =>
+                                setPwForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
+                              }
+                              placeholder="Parolni qayta kiriting"
+                              className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="pt-2 text-center">
+                          <button
+                            type="submit"
+                            disabled={changingPw}
+                            className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md transition-all cursor-pointer"
+                          >
+                            <Lock className="w-4 h-4" />
+                            <span>{changingPw ? 'Yangilanmoqda...' : 'Parolni yangilash'}</span>
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
                 )}
               </>
             )}
