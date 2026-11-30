@@ -25,6 +25,7 @@ import {
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 import NotificationBell from '@/components/shared/NotificationBell';
 import LanguageFlagSwitcher from '@/components/shared/LanguageFlagSwitcher';
+import ScholarAccountDropdown from '@/components/dashboard/ScholarAccountDropdown';
 import TelegramReminderToast from '@/components/dashboard/TelegramReminderToast';
 import FloatingTelegramChatWidget from '@/components/moderator/FloatingTelegramChatWidget';
 
@@ -93,8 +94,19 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [langOpen, setLangOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState(user);
   const t = LABELS[locale] || LABELS.uz;
-  const scholar = user?.scholarProfile;
+  const scholar = currentUser?.scholarProfile;
+
+  const handleProfileChange = (updated) => {
+    setCurrentUser((prev) => ({
+      ...prev,
+      scholarProfile: {
+        ...prev?.scholarProfile,
+        ...updated,
+      },
+    }));
+  };
 
   const handleLogout = async (e) => {
     e?.preventDefault();
@@ -301,9 +313,14 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
               {activeItem.label}
             </h1>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <NotificationBell locale={locale} />
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <LanguageFlagSwitcher locale={locale} />
+            <NotificationBell locale={locale} />
+            <ScholarAccountDropdown
+              user={currentUser}
+              locale={locale}
+              onProfileChange={handleProfileChange}
+            />
           </div>
         </header>
 

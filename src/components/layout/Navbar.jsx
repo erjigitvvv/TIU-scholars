@@ -27,6 +27,7 @@ import {
   Newspaper,
 } from 'lucide-react';
 import LanguageFlagSwitcher from '@/components/shared/LanguageFlagSwitcher';
+import ScholarAccountDropdown from '@/components/dashboard/ScholarAccountDropdown';
 
 const LANGUAGES = [
   { code: 'uz', label: "O'zbekcha", short: 'UZ' },
@@ -367,13 +368,28 @@ export default function Navbar({ dict, currentLocale, user }) {
           })}
         </nav>
 
-        {/* Right side: Language Flag Switcher */}
+        {/* Right side: Language Flag Switcher & User Account */}
         <div className="hidden lg:flex items-center gap-2.5">
           <LanguageFlagSwitcher locale={currentLocale} transparent={isTransparent} />
+          {user ? (
+            <ScholarAccountDropdown user={user} locale={currentLocale} />
+          ) : (
+            <Link
+              href="/login"
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                isTransparent
+                  ? 'bg-white/20 hover:bg-white/30 text-white border border-white/25 backdrop-blur-md'
+                  : 'bg-gradient-to-r from-[#0F294A] to-[#1B4275] text-white hover:shadow-md'
+              }`}
+            >
+              Kirish
+            </Link>
+          )}
         </div>
 
         {/* Mobile Controls */}
         <div className="flex lg:hidden items-center gap-2">
+          {user && <ScholarAccountDropdown user={user} locale={currentLocale} />}
           <LanguageFlagSwitcher locale={currentLocale} transparent={isTransparent} compact />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
