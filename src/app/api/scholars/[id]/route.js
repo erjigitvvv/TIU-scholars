@@ -49,8 +49,8 @@ export async function GET(request, { params }) {
     }
 
     const approvedPublications = scholar.publications
+      .filter((pa) => pa.approvalStatus === 'APPROVED' && pa.publication && pa.publication.status === 'APPROVED')
       .map((pa) => pa.publication)
-      .filter((p) => p && p.status === 'APPROVED')
       .sort((a, b) => (b.year || 0) - (a.year || 0));
 
     const approvedGrants = scholar.grantProjects.filter((g) => ['APPROVED', 'WON', 'COMPLETED'].includes(g.status));

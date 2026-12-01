@@ -66,23 +66,48 @@ export async function resolveDoi(rawDoi) {
     ? item['container-title'][0]
     : item['container-title'] || item.publisher || '';
   
-  // Year calculation
-  let year = '';
-  if (item['published-print']?.['date-parts']?.[0]?.[0]) {
-    year = String(item['published-print']['date-parts'][0][0]);
-  } else if (item['published-online']?.['date-parts']?.[0]?.[0]) {
-    year = String(item['published-online']['date-parts'][0][0]);
-  } else if (item.issued?.['date-parts']?.[0]?.[0]) {
-    year = String(item.issued['date-parts'][0][0]);
-  } else if (item.created?.['date-parts']?.[0]?.[0]) {
-    year = String(item.created['date-parts'][0][0]);
-  }
+  // Year & full publication date calculation (YYYY-MM-DD)
+  const rawDateParts =
+    item['published-print']?.['date-parts']?.[0] ||
+    item['published-online']?.['date-parts']?.[0] ||
+    item.issued?.['date-parts']?.[0] ||
+    item.created?.['date-parts']?.[0] ||
+    [];
+  const year = rawDateParts[0] ? String(rawDateParts[0]) : '';
+  const month = rawDateParts[1] ? String(rawDateParts[1]).padStart(2, '0') : '01';
+  const day = rawDateParts[2] ? String(rawDateParts[2]).padStart(2, '0') : '01';
+  const publishedDate = year ? `${year}-${month}-${day}` : '';
 
   const volume = item.volume || '';
   const issue = item.issue || '';
   const page = item.page || '';
   const authorsFormatted = formatAuthors(item.author);
   const publisher = item.publisher || '';
+
+  // Extract references (Adabiyotlar ro'yxati) from CrossRef if available
+  const references = (Array.isArray(item.reference) ? item.reference : [])
+    .slice(0, 30)
+    .map((ref, idx) => {
+      const refTitle =
+        ref['article-title'] || ref['volume-title'] || ref.unstructured || `Manba #${idx + 1}`;
+      const refAuthor = ref.author || '';
+      const refYear = ref.year || '';
+      const refJournal = ref['journal-title'] || '';
+      const refDoi = ref.DOI || '';
+      const formatted =
+        ref.unstructured ||
+        [refAuthor, refYear ? `(${refYear})` : '', refTitle, refJournal].filter(Boolean).join('. ');
+      return {
+        id: `cr-${idx}-${Date.now()}`,
+        title: refTitle,
+        author: refAuthor,
+        year: refYear,
+        journal: refJournal,
+        doi: refDoi,
+        formatted,
+      };
+    })
+    .filter((r) => r.formatted && r.formatted.trim().length > 3);
 
   // 1. APA 7th style: Author, A. A. (Year). Title of article. Title of Periodical, volume(issue), pages. https://doi.org/xx
   let apaCitation = `${authorsFormatted} (${year || 'n.d.'}). ${title}. <i>${journal}</i>`;
@@ -115,10 +140,13 @@ export async function resolveDoi(rawDoi) {
     authorsFormatted,
     journal,
     year,
+    publishedDate,
     volume,
     issue,
     page,
     publisher,
+    url: item.URL || `https://doi.org/${doi}`,
+    references,
     type: item.type || 'journal-article',
     citations: {
       apa: apaCitation,

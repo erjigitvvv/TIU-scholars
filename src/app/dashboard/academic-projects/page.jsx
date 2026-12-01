@@ -29,6 +29,7 @@ import {
   Award,
   Save,
 } from 'lucide-react';
+import NewAcademicProjectModal from '@/components/dashboard/NewAcademicProjectModal';
 
 const PROJECT_TYPES = [
   { id: 'ALL', label: 'Barchasi', icon: Layers },
@@ -848,123 +849,14 @@ export default function AcademicProjectsPage() {
         </div>
       )}
 
-      {/* CREATE PROJECT MODAL */}
-      <AnimatePresence>
-        {createModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                  <Plus className="w-5 h-5 text-emerald-600" />
-                  <span>Yangi Ilmiy Loyiha Ochish</span>
-                </h3>
-                <button
-                  onClick={() => setCreateModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Loyiha Yo‘nalishi / Turi
-                  </label>
-                  <select
-                    value={newType}
-                    onChange={(e) => setNewType(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="ARTICLE">Ilmiy Maqola (Scopus / OAK / Xalqaro)</option>
-                    <option value="THESIS">Konferensiya Tezisi</option>
-                    <option value="DISSERTATION">Dissertatsiya (PhD / DSc)</option>
-                    <option value="AUTOREFERAT">Avtoreferat</option>
-                    <option value="MONOGRAPH">Monografiya</option>
-                    <option value="GRANT">Grant Arizasi & Smeta</option>
-                  </select>
-                  <div className="mt-2 p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50 text-[11px] text-blue-900 dark:text-blue-200 leading-relaxed">
-                    {newType === 'ARTICLE' && '?? Ilmiy Maqola (IMRAD): 1. Kalit so?zlar & Research Gap ? 2. Gipoteza & Benchmarking ? 3. IMRAD (150?250 so?z Abstract, 4?6 Keywords, IEEE/APA) ? 4. Antiplagiat & Moderator.'}
-                    {newType === 'THESIS' && '?? Konferensiya Tezisi: Qisqa ilmiy tezis (1?3 bet), konferensiya nomi, hammualliflar va to?plamga yuborish bosqichlari.'}
-                    {newType === 'DISSERTATION' && '?? Dissertatsiya (PhD/DSc): Ixtisoslik shifri, OAK kvotalari (15 OAK + 2 Scopus/WoS), boblar va kafedra himoyasi.'}
-                    {newType === 'AUTOREFERAT' && '?? Avtoreferat: Dissertatsiya asosi, 3 tildagi annotatsiya (UZ/RU/EN) va Ilmiy Kengash tarqatmasi.'}
-                    {newType === 'MONOGRAPH' && '?? Monografiya: Kengash qarori, taqrizchilar xulosasi, ISBN va nashriyot ekspertizasi.'}
-                    {newType === 'GRANT' && '?? Grant Arizasi: Moliyalashtiruvchi fond, smeta/byudjet, ilmiy yangilik va tadqiqot jamoasi.'}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Mavzu / Sarlavha <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Masalan: Oliy ta'lim tizimida sun'iy intellekt modellarining samaradorligi..."
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    {newType === 'ARTICLE'
-                      ? 'Mo‘ljaldagi Jurnal (masalan: Scopus Q2, OAK ro‘yxati)'
-                      : newType === 'THESIS'
-                      ? 'Konferensiya Nomi (CFP)'
-                      : newType === 'GRANT'
-                      ? 'Grant Beruvchi Fond / Dastur'
-                      : 'Ixtisoslik Shifri / Kafedra'}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Masalan: Journal of Educational Technology (Elsevier)"
-                    value={newTarget}
-                    onChange={(e) => setNewTarget(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Qisqacha Annotatsiya (Abstract)
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Tadqiqot maqsadi, uslubi va kutilayotgan ilmiy natijasi..."
-                    value={newAbstract}
-                    onChange={(e) => setNewAbstract(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div className="pt-2 flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCreateModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-50"
-                  >
-                    Bekor qilish
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={creating}
-                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition disabled:opacity-50"
-                  >
-                    {creating ? 'Yaratilmoqda...' : 'Loyiha Yaratish'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* CREATE PROJECT WIZARD MODAL (3-Step Upload, CrossRef DOI, Co-authors, References & Confirmation) */}
+      <NewAcademicProjectModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onCreated={() => {
+          fetchProjects();
+        }}
+      />
 
       {/* ACTIVE PROJECT WORKSPACE MODAL */}
       <AnimatePresence>

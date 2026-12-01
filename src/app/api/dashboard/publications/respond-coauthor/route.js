@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getActiveScholar } from '@/lib/auth';
 import { sendTelegramMessage } from '@/lib/telegram';
+import { recalculateScholarMetrics } from '@/lib/scoring';
 
 export async function POST(req) {
   try {
@@ -48,6 +49,12 @@ export async function POST(req) {
         rejectionNote: isApprove ? null : rejectionNote || 'Platforma orqali rad etildi',
       },
     });
+
+    if (isApprove) {
+      await recalculateScholarMetrics(scholar.id).catch((e) =>
+        console.warn('Coauthor metric recalc warning:', e.message)
+      );
+    }
 
     // Notify submitter via Telegram if connected
     const submitterChatId = pubAuthor.publication?.submittedBy?.scholarProfile?.telegramChatId;

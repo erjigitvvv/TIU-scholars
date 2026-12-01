@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { sendTelegramMessage } from '@/lib/telegram';
+import { recalculateScholarMetrics } from '@/lib/scoring';
 
 export async function POST(req) {
   try {
@@ -45,6 +46,30 @@ export async function POST(req) {
         rejectReason: isAccept ? null : reason || 'Veb platforma orqali rad etildi',
       },
     });
+
+    // Agar ushbu loyihaga bog'langan Publication mavjud bo'lsa, undagi PublicationAuthor holatini ham sinxronlash
+    if (user.scholarProfile?.id && collab.project?.title) {
+      const matchingPubAuthor = await prisma.publicationAuthor.findFirst({
+        where: {
+          scholarId: user.scholarProfile.id,
+          publication: {
+            title: collab.project.title,
+          },
+        },
+      });
+      if (matchingPubAuthor) {
+        await prisma.publicationAuthor.update({
+          where: { id: matchingPubAuthor.id },
+          data: {
+            approvalStatus: isAccept ? 'APPROVED' : 'REJECTED',
+            approvedAt: isAccept ? new Date() : null,
+          },
+        });
+        if (isAccept) {
+          await recalculateScholarMetrics(user.scholarProfile.id).catch(() => {});
+        }
+      }
+    }
 
     // Notify creator
     const creatorChatId = collab.project?.creator?.scholarProfile?.telegramChatId;
