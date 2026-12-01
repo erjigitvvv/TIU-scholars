@@ -175,9 +175,9 @@ export default async function PublicationDetailPage({ params }) {
   }
 
   const authorIds = pub.authors.map((a) => a.scholarId);
-  const relatedPubs =
+  const [relatedPubs, linkedProject] = await Promise.all([
     authorIds.length > 0
-      ? await prisma.publication.findMany({
+      ? prisma.publication.findMany({
           where: {
             id: { not: pub.id },
             status: 'APPROVED',
@@ -186,7 +186,46 @@ export default async function PublicationDetailPage({ params }) {
           orderBy: { year: 'desc' },
           take: 3,
         })
-      : [];
+      : Promise.resolve([]),
+    prisma.academicProject.findFirst({
+      where: {
+        OR: [
+          { title: pub.title },
+          ...(pub.doi ? [{ doi: pub.doi }] : []),
+        ],
+      },
+      include: {
+        versions: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+    }),
+  ]);
+
+  let linkedReferences = [];
+  let linkedMeta = {};
+  if (linkedProject?.referencesList) {
+    try {
+      const parsed = JSON.parse(linkedProject.referencesList);
+      if (Array.isArray(parsed)) linkedReferences = parsed;
+    } catch {}
+  }
+  if (linkedProject?.contentBlocks) {
+    try {
+      const parsed = JSON.parse(linkedProject.contentBlocks);
+      if (parsed?.metadata) linkedMeta = parsed.metadata;
+    } catch {}
+  }
+
+  const uploadedFileUrl =
+    (pub.url && (pub.url.startsWith('/uploads/') || /\.(pdf|docx?)(\?|#|$)/i.test(pub.url))
+      ? pub.url
+      : null) ||
+    linkedProject?.versions?.[0]?.fileUrl ||
+    linkedMeta?.fileUrl ||
+    null;
+
+  const displayPubDate = linkedMeta?.publicationDate
+    ? linkedMeta.publicationDate.split('-').reverse().join('.')
+    : formatDotDate(pub.updatedAt || pub.createdAt, pub.year);
 
   const config = scoringConfig || DEFAULT_SCORING_CONFIG;
   const baseWeight =
@@ -231,7 +270,7 @@ export default async function PublicationDetailPage({ params }) {
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-      <div className="no-print flex items-center justify-between gap-4">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/publications"
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-btn text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-[#0F294A] dark:hover:text-white"
@@ -239,7 +278,30 @@ export default async function PublicationDetailPage({ params }) {
           <ArrowLeft className="w-4 h-4" />
           {L.back}
         </Link>
-        <PublicationPdfButton pdfUrl={pub.url || ''} locale={locale} />
+        <div className="flex flex-wrap items-center gap-2">
+          {uploadedFileUrl && (
+            <>
+              <a
+                href={uploadedFileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+              >
+                <FileText className="w-4 h-4" />
+                <span>To‘liq o‘qish</span>
+              </a>
+              <a
+                href={uploadedFileUrl}
+                download
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Yuklab olish</span>
+              </a>
+            </>
+          )}
+          <PublicationPdfButton pdfUrl={uploadedFileUrl || pub.url || ''} locale={locale} />
+        </div>
       </div>
 
       <div className="neu-card rounded-3xl p-6 sm:p-10 space-y-8">
@@ -247,9 +309,9 @@ export default async function PublicationDetailPage({ params }) {
         <div className="space-y-4 border-b border-slate-100 dark:border-slate-800 pb-6">
           <div className="flex flex-wrap items-center gap-3">
             <PublicationTypeBadge type={pub.type} quartile={pub.quartile} />
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500 dark:text-slate-400">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              {L.approvedDate} {formatDotDate(pub.updatedAt || pub.createdAt, pub.year)}
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100/90 dark:bg-slate-800 px-2.5 py-1 rounded-lg">
+              <Calendar className="w-3.5 h-3.5 text-blue-500" />
+              Nashr sanasi: {displayPubDate}
             </span>
             {primaryDept && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -336,16 +398,19 @@ export default async function PublicationDetailPage({ params }) {
           <div className="lg:col-span-8">
             <PublicationReaderSection
               abstractTitle={L.abstractTitle}
-              abstractText={L.abstractBody({
-                title: cleanedTitle,
-                journal: pub.journalOrPublisher,
-                year: pub.year,
-                typeLabel,
-                quartile: pub.quartile,
-                authorsCount: pub.authors.length || 1,
-                dept: primaryDept ? getLocalizedName(primaryDept) : '',
-              })}
-              pdfUrl={pub.url || ''}
+              abstractText={
+                linkedProject?.abstract ||
+                L.abstractBody({
+                  title: cleanedTitle,
+                  journal: pub.journalOrPublisher,
+                  year: pub.year,
+                  typeLabel,
+                  quartile: pub.quartile,
+                  authorsCount: pub.authors.length || 1,
+                  dept: primaryDept ? getLocalizedName(primaryDept) : '',
+                })
+              }
+              pdfUrl={uploadedFileUrl || pub.url || ''}
               locale={locale}
             />
           </div>
@@ -393,7 +458,7 @@ export default async function PublicationDetailPage({ params }) {
           </div>
         </div>
 
-        {/* Cite this Publication (APA / IEEE / BibTeX) */}
+        {/* Cite this Publication (Drop-down styles + Linked References) */}
         <PublicationCitationBox
           title={cleanedTitle}
           authorsText={authorsText}
@@ -405,6 +470,7 @@ export default async function PublicationDetailPage({ params }) {
           labelTitle={L.citeTitle}
           copyLabel={L.copy}
           copiedLabel={L.copied}
+          references={linkedReferences}
         />
 
         {/* Compact Authors Pills */}

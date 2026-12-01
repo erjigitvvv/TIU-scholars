@@ -11,12 +11,15 @@ import {
   Moon,
   Sun,
   ChevronRight,
+  IdCard,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 import ScholarProfileSettingsModal from './ScholarProfileSettingsModal';
+import ScholarLiveProfileCardModal from './ScholarLiveProfileCardModal';
 
 export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileChange }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [liveCardOpen, setLiveCardOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [activeModalSection, setActiveModalSection] = useState('personal'); // personal | bio | integrations | security
   const [darkMode, setDarkMode] = useState(false);
@@ -144,6 +147,31 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
 
               {/* Navigation Menu Items with Icons (Har biri alohida modalda ochiladi) */}
               <div className="space-y-1">
+                {/* Mening profilim (Jonli karta modal) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    setLiveCardOpen(true);
+                  }}
+                  className="w-full flex items-center justify-between p-2.5 rounded-2xl text-left bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100/80 dark:hover:bg-blue-900/50 border border-blue-200/70 dark:border-blue-800/60 transition-colors group cursor-pointer mb-1.5"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <IdCard className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs sm:text-sm font-bold text-[#0F294A] dark:text-white block">
+                        Mening profilim
+                      </span>
+                      <span className="text-[10px] text-blue-700/80 dark:text-blue-300/80 block truncate">
+                        Jonli profil kartasi va tezkor tahrirlash
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-blue-500 group-hover:translate-x-0.5 transition-all" />
+                </button>
+
                 {[
                   {
                     tab: 'personal',
@@ -233,6 +261,18 @@ export default function ScholarAccountDropdown({ user, locale = 'uz', onProfileC
           )}
         </AnimatePresence>
       </div>
+
+      {/* Jonli Mening Profilim kartasi modali */}
+      <ScholarLiveProfileCardModal
+        isOpen={liveCardOpen}
+        onClose={() => setLiveCardOpen(false)}
+        onProfileUpdated={(updated) => {
+          setScholar((prev) => ({ ...prev, ...updated }));
+          if (onProfileChange) {
+            onProfileChange(updated);
+          }
+        }}
+      />
 
       {/* Har bir bo'lim uchun alohida ochiladigan modal */}
       <ScholarProfileSettingsModal

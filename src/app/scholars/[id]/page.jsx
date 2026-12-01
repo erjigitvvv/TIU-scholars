@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { INTEREST_TRANSLATIONS } from '@/lib/interests';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
+import SocialLinkIcon, { detectSocialPlatform } from '@/components/ui/SocialLinkIcon';
 
 const LABELS = {
   uz: {
@@ -470,23 +471,11 @@ export default function ScholarProfilePage() {
                 photoUrl={s.photoUrl}
                 fullName={pureName}
                 index={0}
-                className={`w-24 h-24 ring-4 shadow-md ${
-                  s.academicDegree === 'DSC'
-                    ? 'ring-amber-400 dark:ring-amber-400'
-                    : s.academicDegree === 'PHD'
-                    ? 'ring-blue-500 dark:ring-sky-400'
-                    : 'ring-white dark:ring-slate-700'
-                }`}
+                className="w-24 h-24 ring-4 ring-white dark:ring-slate-800 shadow-md"
               />
               {degreeLabel && (
                 <div className="mt-2.5 z-10">
-                  <span
-                    className={`inline-flex items-center justify-center font-mono text-[11px] font-extrabold px-3 py-0.5 rounded-full border-2 border-white dark:border-slate-900 shadow-xs ${
-                      s.academicDegree === 'DSC'
-                        ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-white'
-                        : 'bg-gradient-to-r from-blue-600 to-sky-500 text-white'
-                    }`}
-                  >
+                  <span className="inline-flex items-center justify-center font-mono text-[11px] font-bold px-3 py-0.5 rounded-full bg-slate-200/85 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-white dark:border-slate-700 shadow-2xs">
                     {degreeLabel}
                   </span>
                 </div>
@@ -644,49 +633,43 @@ export default function ScholarProfilePage() {
             </div>
           )}
 
-          {/* Bottom Contact Icon Links (Glassmorphism Buttons) */}
-          {(s.publicEmail || s.telegramUrl || s.linkedinUrl) && (
-            <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-center gap-3">
-              {s.publicEmail && (
-                <a
-                  href={`mailto:${s.publicEmail}`}
-                  title={s.publicEmail}
-                  aria-label="Email"
-                  className="w-10 h-10 rounded-full bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-white/80 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.08)] hover:bg-[#0F294A] hover:border-[#0F294A] hover:text-white dark:hover:bg-sky-500 dark:hover:border-sky-500 hover:-translate-y-0.5 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
-                >
-                  <Mail className="w-4 h-4" />
-                </a>
-              )}
-              {s.telegramUrl && (
-                <a
-                  href={s.telegramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="Telegram"
-                  aria-label="Telegram"
-                  className="w-10 h-10 rounded-full bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-white/80 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.08)] hover:bg-sky-500 hover:border-sky-500 hover:text-white hover:-translate-y-0.5 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
-                >
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                    <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
-                  </svg>
-                </a>
-              )}
-              {s.linkedinUrl && (
-                <a
-                  href={s.linkedinUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="LinkedIn"
-                  aria-label="LinkedIn"
-                  className="w-10 h-10 rounded-full bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-white/80 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.08)] hover:bg-blue-700 hover:border-blue-700 hover:text-white hover:-translate-y-0.5 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all"
-                >
-                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-                  </svg>
-                </a>
-              )}
-            </div>
-          )}
+          {/* Bottom Contact & Social Icon Links (Auto-detected Platform Icons) */}
+          {(() => {
+            const extraSocials = s.socialLinks || {};
+            const allLinks = [];
+            if (s.publicEmail) allLinks.push(s.publicEmail);
+            if (s.linkedinUrl || extraSocials.linkedin) allLinks.push(s.linkedinUrl || extraSocials.linkedin);
+            if (s.telegramUrl || extraSocials.telegram) allLinks.push(s.telegramUrl || extraSocials.telegram);
+            if (extraSocials.website) allLinks.push(extraSocials.website);
+            if (Array.isArray(extraSocials.custom)) {
+              extraSocials.custom.forEach((c) => {
+                if (c?.url) allLinks.push(c.url);
+              });
+            }
+            const uniqueLinks = Array.from(new Set(allLinks.filter(Boolean)));
+            if (uniqueLinks.length === 0) return null;
+
+            return (
+              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-center gap-3">
+                {uniqueLinks.map((rawUrl, i) => {
+                  const meta = detectSocialPlatform(rawUrl);
+                  return (
+                    <a
+                      key={`${meta.id}-${i}`}
+                      href={meta.href}
+                      target={meta.id === 'email' ? undefined : '_blank'}
+                      rel="noreferrer"
+                      title={`${meta.label}: ${rawUrl}`}
+                      aria-label={meta.label}
+                      className="w-10 h-10 rounded-full bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-white dark:border-slate-700 shadow-[0_4px_14px_rgba(15,41,74,0.08)] hover:scale-105 hover:-translate-y-0.5 flex items-center justify-center transition-all"
+                    >
+                      <SocialLinkIcon url={rawUrl} className="w-4 h-4" />
+                    </a>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </aside>
 
         {/* RIGHT MAIN CONTENT */}
