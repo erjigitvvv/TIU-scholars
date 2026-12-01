@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
@@ -595,9 +596,9 @@ export default function ScholarProfileSettingsModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <>
       {/* Floating Pastel Toast Notification (3s duration + smooth animation) */}
       <ToastNotification toast={toast} onClose={() => setToast(null)} duration={3000} />
@@ -1742,6 +1743,7 @@ export default function ScholarProfileSettingsModal({
         </motion.div>
       </div>
     </AnimatePresence>
-    </>
+    </>,
+    document.body
   );
 }

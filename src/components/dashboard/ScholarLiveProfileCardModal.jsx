@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -365,7 +366,7 @@ export default function ScholarLiveProfileCardModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const selectedFaculty = faculties.find((f) => f.id === selectedFacultyId);
   const availableDepts = selectedFaculty?.departments || [];
@@ -383,7 +384,7 @@ export default function ScholarLiveProfileCardModal({
   const displayActivity =
     socialLinks.scientificActivity || profile?.bioUz || "Ilmiy faoliyat haqida ma'lumot kiritilmagan...";
 
-  return (
+  return createPortal(
     <>
       <ToastNotification toast={toast} onClose={() => setToast(null)} duration={3000} />
 
@@ -970,6 +971,7 @@ export default function ScholarLiveProfileCardModal({
           </motion.div>
         </div>
       </AnimatePresence>
-    </>
+    </>,
+    document.body
   );
 }
