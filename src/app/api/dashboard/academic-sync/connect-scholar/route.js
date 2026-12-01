@@ -28,8 +28,13 @@ export async function POST(request) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    // Darhol dastlabki sinxronlash
-    const syncRes = await syncScholarAcademicDossier(scholar.id);
+    // Darhol dastlabki sinxronlash (xatolik bo'lsa ham ulanish saqlanadi)
+    let syncRes = null;
+    try {
+      syncRes = await syncScholarAcademicDossier(scholar.id);
+    } catch (syncErr) {
+      console.warn('Initial Google Scholar sync warning:', syncErr.message);
+    }
 
     return NextResponse.json({
       success: true,

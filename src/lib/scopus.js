@@ -85,6 +85,7 @@ export async function fetchScopusProfile(scopusId) {
         const affiliation = author.last_known_institutions?.[0]?.display_name || 'Tashkent International University';
         return {
           scopusId: cleanId,
+          openAlexId: author.id || null,
           fullName: author.display_name,
           affiliation,
           hIndex: author.summary_stats?.h_index || 0,
@@ -126,12 +127,7 @@ export async function fetchScopusWorks(scopusId) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    // OpenAlex orqali Scopus ID ga tegishli maqolalarni ochiq formatda tortish
-    const url = `https://api.openalex.org/works?filter=author.id:https://openalex.org/authors?filter=ids.scopus:https://www.scopus.com/authid/detail.uri?authorId=${cleanId}&per-page=50`;
-    
-    // Yoki to'g'ridan-to'g'ri muallifning OpenAlex orqali works_api_url ga murojaat
     const authorProfile = await fetchScopusProfile(cleanId);
-    let worksUrl = `https://api.openalex.org/works?filter=raw_author_name.search:${encodeURIComponent(authorProfile?.fullName || cleanId)}&per-page=30`;
 
     if (process.env.SCOPUS_API_KEY) {
       // Elsevier Scopus Search API
@@ -162,34 +158,43 @@ export async function fetchScopusWorks(scopusId) {
             isScopusIndexed: true,
           });
         }
+        clearTimeout(timeoutId);
         if (works.length > 0) return works;
       }
     }
 
-    // OpenAlex fallback
-    const oaRes = await fetch(`https://api.openalex.org/works?filter=default.search:${encodeURIComponent(authorProfile?.fullName || 'TIU')}&per-page=20`, {
-      headers: { 'Accept': 'application/json' },
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
+    // OpenAlex: faqat aniq muallif OpenAlex ID si topilganda maqolalarni tortish (begona maqolalar tushmasligi uchun)
+    if (authorProfile?.openAlexId) {
+      const shortId = authorProfile.openAlexId.replace(/^https?:\/\/openalex\.org\//i, '');
+      const oaRes = await fetch(`https://api.openalex.org/works?filter=author.id:${encodeURIComponent(shortId)}&per-page=30`, {
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'TIUScholars/1.0 (mailto:admin@tiu.uz)',
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
 
-    if (oaRes.ok) {
-      const oaData = await oaRes.json();
-      for (const item of oaData.results || []) {
-        const doi = item.doi ? item.doi.replace(/^https?:\/\/doi\.org\//i, '') : null;
-        works.push({
-          title: item.title || 'Academic Article',
-          journalOrPublisher: item.primary_location?.source?.display_name || 'Peer-reviewed Journal',
-          year: item.publication_year || new Date().getFullYear(),
-          doi,
-          url: item.doi || item.primary_location?.landing_page_url || null,
-          type: 'SCOPUS',
-          citationsCount: item.cited_by_count || 0,
-          quartile: 'NONE',
-          source: 'SCOPUS',
-          isScopusIndexed: true,
-        });
+      if (oaRes.ok) {
+        const oaData = await oaRes.json();
+        for (const item of oaData.results || []) {
+          const doi = item.doi ? item.doi.replace(/^https?:\/\/doi\.org\//i, '') : null;
+          works.push({
+            title: item.title || 'Academic Article',
+            journalOrPublisher: item.primary_location?.source?.display_name || 'Peer-reviewed Journal',
+            year: item.publication_year || new Date().getFullYear(),
+            doi,
+            url: item.doi || item.primary_location?.landing_page_url || null,
+            type: 'SCOPUS',
+            citationsCount: item.cited_by_count || 0,
+            quartile: 'NONE',
+            source: 'SCOPUS',
+            isScopusIndexed: true,
+          });
+        }
       }
+    } else {
+      clearTimeout(timeoutId);
     }
   } catch (err) {
     console.warn('fetchScopusWorks xatosi:', err.message);

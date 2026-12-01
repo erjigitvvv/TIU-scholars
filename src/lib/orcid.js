@@ -5,8 +5,18 @@
 
 export function cleanOrcidId(orcidId) {
   if (!orcidId) return null;
-  const match = String(orcidId).trim().match(/(\d{4}-\d{4}-\d{4}-[\dX]{4})/i);
-  return match ? match[1].toUpperCase() : orcidId.trim().replace(/^https?:\/\/orcid\.org\//i, '');
+  const raw = String(orcidId).trim();
+  const dashed = raw.match(/(\d{4}-\d{4}-\d{4}-[\dX]{4})/i);
+  if (dashed) return dashed[1].toUpperCase();
+
+  // 16 xonali chiziqsiz kiritilgan bo'lsa avtomatik formatlash (0000000218250097 -> 0000-0002-1825-0097)
+  const digitsOnly = raw.replace(/^https?:\/\/orcid\.org\//i, '').replace(/[\s-]/g, '');
+  if (/^\d{15}[\dX]$/i.test(digitsOnly)) {
+    const up = digitsOnly.toUpperCase();
+    return `${up.slice(0, 4)}-${up.slice(4, 8)}-${up.slice(8, 12)}-${up.slice(12, 16)}`;
+  }
+
+  return null;
 }
 
 /**
@@ -64,7 +74,7 @@ export async function fetchOrcidProfile(orcidId) {
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 7000);
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
 
     const response = await fetch(`https://pub.orcid.org/v3.0/${encodeURIComponent(cleanOrcid)}/record`, {
       headers: {
@@ -76,8 +86,12 @@ export async function fetchOrcidProfile(orcidId) {
 
     clearTimeout(timeoutId);
 
+    if (response.status === 404 || response.status === 400) {
+      return { notFound: true, orcidId: cleanOrcid };
+    }
+
     if (!response.ok) {
-      return null;
+      return { networkError: true, status: response.status, orcidId: cleanOrcid };
     }
 
     const data = await response.json();
@@ -85,7 +99,13 @@ export async function fetchOrcidProfile(orcidId) {
     const nameObj = person.name || {};
     const givenNames = nameObj['given-names']?.value || '';
     const familyName = nameObj['family-name']?.value || '';
-    const fullName = [givenNames, familyName].filter(Boolean).join(' ');
+    const creditName = nameObj['credit-name']?.value || '';
+    const fullName = [givenNames, familyName].filter(Boolean).join(' ') || creditName || null;
+
+    const otherNames = (person['other-names']?.['other-name'] || [])
+      .map((n) => n?.content)
+      .filter(Boolean);
+    const allNames = [fullName, creditName, ...otherNames].filter(Boolean);
 
     const biography = person.biography?.content || '';
 
@@ -109,7 +129,8 @@ export async function fetchOrcidProfile(orcidId) {
 
     return {
       orcidId: cleanOrcid,
-      fullName: fullName || null,
+      fullName,
+      allNames,
       biography,
       scopusId,
       researcherId,
@@ -118,7 +139,7 @@ export async function fetchOrcidProfile(orcidId) {
     };
   } catch (err) {
     console.error('ORCID profile fetch error:', err.message);
-    return null;
+    return { networkError: true, message: err.message, orcidId: cleanOrcid };
   }
 }
 

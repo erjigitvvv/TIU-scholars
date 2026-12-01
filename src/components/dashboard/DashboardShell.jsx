@@ -119,7 +119,6 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
   const navItems = [
     { href: '/dashboard', label: t.overview, icon: LayoutDashboard, exact: true },
     { href: '/dashboard/academic-projects', label: t.academicProjects, icon: Layers },
-    { href: '/dashboard/research-tools', label: t.researchTools, icon: Sparkles },
     { href: '/dashboard/publications', label: t.publications, icon: BookOpen },
     { href: '/dashboard/grants', label: t.grants, icon: Briefcase },
     { href: '/dashboard/supervisions', label: t.supervisions, icon: GraduationCap },

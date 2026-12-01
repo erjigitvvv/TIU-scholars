@@ -137,7 +137,7 @@ export default function ScholarAvatar({
         src={photoUrl}
         alt={cleanName}
         onError={() => setImgError(true)}
-        className={`${resolvedClass} rounded-full object-cover shrink-0 ${ringClass} ${hasDegreeRing ? 'ring-2 ring-white dark:ring-slate-900' : ''}`}
+        className={`${resolvedClass} rounded-full object-cover object-center shrink-0 ${ringClass} ${hasDegreeRing ? 'ring-2 ring-white dark:ring-slate-900' : ''}`}
       />
     ) : (
       <div
@@ -157,9 +157,11 @@ export default function ScholarAvatar({
     return avatarNode;
   }
 
+  const isFill = resolvedClass.includes('w-full') || resolvedClass.includes('h-full');
+
   return (
-    <div className="relative inline-flex shrink-0">
-      <div className={`p-[3px] rounded-full shadow-sm transition-all duration-300 ${degreeGradient}`}>
+    <div className={`relative inline-flex shrink-0 ${isFill ? 'w-full h-full' : ''}`}>
+      <div className={`p-[3px] rounded-full shadow-sm transition-all duration-300 ${degreeGradient} ${isFill ? 'w-full h-full' : ''}`}>
         {avatarNode}
       </div>
       {showDegreeBadge && (

@@ -16,6 +16,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import CustomSelect from '@/components/ui/CustomSelect';
 
 const COPY = {
   uz: {
@@ -404,30 +405,22 @@ export default function RegisterPage() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                   {t.faculty}
                 </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Building2 className="w-4 h-4" />
-                  </div>
-                  <select
-                    required
-                    value={formData.facultyId}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        facultyId: e.target.value,
-                        departmentId: '',
-                      })
-                    }
-                    className="block w-full pl-10 pr-4 py-2.5 bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">{t.facultyPh}</option>
-                    {faculties.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {getLocalizedName(f)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <CustomSelect
+                  value={formData.facultyId}
+                  onChange={(val) =>
+                    setFormData({
+                      ...formData,
+                      facultyId: val,
+                      departmentId: '',
+                    })
+                  }
+                  placeholder={t.facultyPh}
+                  icon={Building2}
+                  options={faculties.map((f) => ({
+                    value: f.id,
+                    label: getLocalizedName(f),
+                  }))}
+                />
               </div>
 
               {/* Kafedra drop-down (fakultetga mos dinamik) */}
@@ -435,27 +428,17 @@ export default function RegisterPage() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
                   {t.department}
                 </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <select
-                    required
-                    disabled={!formData.facultyId}
-                    value={formData.departmentId}
-                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                    className="block w-full pl-10 pr-4 py-2.5 bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    <option value="">
-                      {formData.facultyId ? t.departmentPh : t.selectFacultyFirst}
-                    </option>
-                    {availableDepartments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {getLocalizedName(d)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <CustomSelect
+                  value={formData.departmentId}
+                  onChange={(val) => setFormData({ ...formData, departmentId: val })}
+                  placeholder={formData.facultyId ? t.departmentPh : t.selectFacultyFirst}
+                  disabled={!formData.facultyId}
+                  icon={Layers}
+                  options={availableDepartments.map((d) => ({
+                    value: d.id,
+                    label: getLocalizedName(d),
+                  }))}
+                />
               </div>
 
               {/* Parol yaratish + Interaktiv talablar (yashil pilllar) */}

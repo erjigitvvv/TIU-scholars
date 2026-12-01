@@ -27,6 +27,8 @@ import {
   Unlink,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
+import CustomSelect from '@/components/ui/CustomSelect';
+import ToastNotification from '@/components/ui/ToastNotification';
 
 const MODAL_CONFIG = {
   personal: {
@@ -84,6 +86,9 @@ export default function ScholarProfileSettingsModal({
   const [faculties, setFaculties] = useState([]);
   const [selectedFacultyId, setSelectedFacultyId] = useState('');
   const [isEditingName, setIsEditingName] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const orcidInputRef = useRef(null);
 
   // Research interests tags
   const [tagInput, setTagInput] = useState('');
@@ -175,6 +180,11 @@ export default function ScholarProfileSettingsModal({
         setProfile(data.profile);
         setSelectedFacultyId(data.profile.department?.facultyId || '');
 
+        // Split fullName into firstName and lastName
+        const parts = String(data.profile.fullName || '').trim().split(/\s+/).filter(Boolean);
+        setFirstName(parts[0] || '');
+        setLastName(parts.slice(1).join(' ') || '');
+
         // Parse tags
         let tags = [];
         const rawInterests = data.profile.researchInterests;
@@ -217,9 +227,29 @@ export default function ScholarProfileSettingsModal({
     }
   };
 
-  const showToast = (text, type = 'success') => {
-    setToast({ text, type });
-    setTimeout(() => setToast(null), 3000);
+  const showToast = (text, type = 'success', title = '') => {
+    setToast({ text, type, title });
+  };
+
+  // ORCID OAuth 2.0 smart handler
+  const handleOAuthOrcid = async () => {
+    try {
+      const res = await fetch('/api/auth/orcid/authorize?check=1');
+      const data = await res.json();
+      if (data.configured && data.authorizeUrl) {
+        window.location.href = data.authorizeUrl;
+      } else {
+        showToast(
+          data.message ||
+            "ORCID OAuth 2.0 kaliti hali ulanmagan. Pastdagi ORCID ID maydoni orqali to'g'ridan-to'g'ri orcid.org bilan tasdiqlab ulashingiz mumkin.",
+          'info',
+          'ORCID qo‘lda tasdiqlash faol'
+        );
+        orcidInputRef.current?.focus();
+      }
+    } catch {
+      showToast("ORCID xizmatiga ulanishda xatolik yuz berdi. Pastdagi ORCID ID maydonidan foydalaning.", 'error');
+    }
   };
 
   // Photo upload
@@ -277,8 +307,11 @@ export default function ScholarProfileSettingsModal({
   const handleSaveProfile = async () => {
     setSaving(true);
     try {
+      const combinedName =
+        [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') || profile?.fullName || '';
       const payload = {
         ...profile,
+        fullName: combinedName,
         researchInterests: interestTags,
         socialLinks: {
           ...socialLinks,
@@ -565,8 +598,12 @@ export default function ScholarProfileSettingsModal({
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[120] overflow-y-auto bg-slate-950/70 backdrop-blur-md p-3 sm:p-6 flex items-center justify-center min-h-screen">
+    <>
+      {/* Floating Pastel Toast Notification (3s duration + smooth animation) */}
+      <ToastNotification toast={toast} onClose={() => setToast(null)} duration={3000} />
+
+      <AnimatePresence>
+        <div className="fixed inset-0 z-[120] overflow-y-auto bg-slate-950/70 backdrop-blur-md p-3 sm:p-6 flex items-center justify-center min-h-screen">
         {/* Backdrop click dismiss */}
         <div className="fixed inset-0" onClick={onClose} />
 
@@ -601,29 +638,6 @@ export default function ScholarProfileSettingsModal({
             </p>
           </div>
 
-          {/* Toast Notification */}
-          <AnimatePresence>
-            {toast && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className={`mx-5 mt-3 p-3 rounded-xl flex items-center justify-center gap-2.5 text-xs font-medium ${
-                  toast.type === 'error'
-                    ? 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800'
-                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                }`}
-              >
-                {toast.type === 'error' ? (
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
-                ) : (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
-                )}
-                <span>{toast.text}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           {/* Modal Body / Dedicated Section Content */}
           <div ref={scrollRef} className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-6">
             {loading ? (
@@ -638,16 +652,24 @@ export default function ScholarProfileSettingsModal({
                   <div className="space-y-6">
                     {/* Markazdagi Yumaloq Profil Rasmi va F.I.Sh. */}
                     <div className="flex flex-col items-center justify-center text-center p-6 rounded-3xl bg-gradient-to-b from-slate-50 to-white dark:from-slate-950/60 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3.5">
-                      {/* Yumaloq Avatar va Ramka */}
+                      {/* Yumaloq Avatar va Ramka (To'liq 1:1 markazlashgan rasm) */}
                       <div className="relative group mx-auto">
-                        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1.5 bg-gradient-to-tr from-blue-600 via-indigo-500 to-sky-400 shadow-xl shadow-blue-500/20">
-                          <div className="w-full h-full rounded-full overflow-hidden bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-900">
-                            <ScholarAvatar
-                              fullName={profile?.fullName || ''}
-                              photoUrl={profile?.photoUrl}
-                              academicDegree={profile?.academicDegree}
-                              className="w-full h-full object-cover"
-                            />
+                        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-gradient-to-tr from-blue-600 via-indigo-500 to-sky-400 shadow-xl shadow-blue-500/20">
+                          <div className="w-full h-full rounded-full overflow-hidden bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-900 flex items-center justify-center">
+                            {profile?.photoUrl ? (
+                              <img
+                                src={profile.photoUrl}
+                                alt={profile?.fullName || 'Avatar'}
+                                className="w-full h-full object-cover object-center"
+                              />
+                            ) : (
+                              <ScholarAvatar
+                                fullName={profile?.fullName || ''}
+                                photoUrl={null}
+                                academicDegree=""
+                                className="w-full h-full"
+                              />
+                            )}
                           </div>
                         </div>
 
@@ -689,34 +711,67 @@ export default function ScholarProfileSettingsModal({
                         )}
                       </div>
 
-                      {/* To'liq Ism-Sharif (Qalam iconi bilan tahrirlash - Markazda) */}
+                      {/* Ism va Familiya (Alohida tahrirlash - Qalam iconi bilan) */}
                       <div className="w-full max-w-md mx-auto pt-1">
                         {isEditingName ? (
-                          <div className="flex items-center justify-center gap-2">
-                            <input
-                              type="text"
-                              value={profile?.fullName || ''}
-                              onChange={(e) =>
-                                setProfile((prev) => ({ ...prev, fullName: e.target.value }))
-                              }
-                              className="w-full text-center font-bold text-base px-3.5 py-2 rounded-xl border border-blue-500 bg-blue-50/20 dark:bg-blue-950/30 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                              placeholder="Familiya Ism Sharif"
-                              autoFocus
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setIsEditingName(false)}
-                              className="p-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-                              title="Saqlash"
-                            >
-                              <Check className="w-4 h-4" />
-                            </button>
+                          <div className="space-y-2.5 text-left">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                  Ism
+                                </label>
+                                <input
+                                  type="text"
+                                  value={firstName}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setFirstName(val);
+                                    setProfile((prev) => ({
+                                      ...prev,
+                                      fullName: [val.trim(), lastName.trim()].filter(Boolean).join(' '),
+                                    }));
+                                  }}
+                                  className="w-full font-semibold text-sm px-3 py-2 rounded-xl border border-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                                  placeholder="Ismingiz"
+                                  autoFocus
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                  Familiya
+                                </label>
+                                <input
+                                  type="text"
+                                  value={lastName}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setLastName(val);
+                                    setProfile((prev) => ({
+                                      ...prev,
+                                      fullName: [firstName.trim(), val.trim()].filter(Boolean).join(' '),
+                                    }));
+                                  }}
+                                  className="w-full font-semibold text-sm px-3 py-2 rounded-xl border border-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                                  placeholder="Familiyangiz"
+                                />
+                              </div>
+                            </div>
+                            <div className="flex justify-center">
+                              <button
+                                type="button"
+                                onClick={() => setIsEditingName(false)}
+                                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer shadow-xs"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Tasdiqlash</span>
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <div
                             onClick={() => setIsEditingName(true)}
                             className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer group"
-                            title="Tahrirlash uchun bosing"
+                            title="Ism va familiyani tahrirlash"
                           >
                             <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white text-center">
                               {profile?.fullName || 'Ism kiritilmagan'}
@@ -726,98 +781,96 @@ export default function ScholarProfileSettingsModal({
                         )}
 
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          {profile?.academicDegree ? `${profile.academicDegree} • ` : ''}
+                          {profile?.academicDegree && profile.academicDegree !== 'NONE'
+                            ? `${profile.academicDegree} • `
+                            : ''}
                           {profile?.positionUz || 'Ilmiy xodim'}
                         </p>
                       </div>
                     </div>
 
-                    {/* Fakultet va Kafedra Dropdownlari (Toza labelsiz) */}
+                    {/* Fakultet va Kafedra (Zamonaviy CustomSelect Dropdownlar) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                           Fakultet
                         </label>
-                        <select
+                        <CustomSelect
                           value={selectedFacultyId}
-                          onChange={(e) => {
-                            const newFacId = e.target.value;
+                          onChange={(newFacId) => {
                             setSelectedFacultyId(newFacId);
                             const fac = faculties.find((f) => f.id === newFacId);
                             if (fac && fac.departments?.length > 0) {
                               setProfile((prev) => ({ ...prev, departmentId: fac.departments[0].id }));
+                            } else {
+                              setProfile((prev) => ({ ...prev, departmentId: '' }));
                             }
                           }}
-                          className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Fakultetni tanlang...</option>
-                          {faculties.map((f) => (
-                            <option key={f.id} value={f.id}>
-                              {f.nameUz}
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="Fakultetni tanlang..."
+                          options={faculties.map((f) => ({
+                            value: f.id,
+                            label: f.nameUz,
+                          }))}
+                        />
                       </div>
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                           Kafedra / Departament
                         </label>
-                        <select
+                        <CustomSelect
                           value={profile?.departmentId || ''}
-                          onChange={(e) =>
-                            setProfile((prev) => ({ ...prev, departmentId: e.target.value }))
+                          onChange={(val) =>
+                            setProfile((prev) => ({ ...prev, departmentId: val }))
                           }
-                          className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Kafedrani tanlang...</option>
-                          {availableDepartments.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.nameUz}
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="Kafedrani tanlang..."
+                          disabled={!selectedFacultyId}
+                          disabledHint="Avval fakultetni tanlang"
+                          options={availableDepartments.map((d) => ({
+                            value: d.id,
+                            label: d.nameUz,
+                          }))}
+                        />
                       </div>
                     </div>
 
-                    {/* Ilmiy daraja va Ilmiy unvon Dropdownlari (Toza labelsiz) */}
+                    {/* Ilmiy daraja va Ilmiy unvon (Zamonaviy CustomSelect Dropdownlar) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                           Ilmiy daraja
                         </label>
-                        <select
-                          value={profile?.academicDegree || ''}
-                          onChange={(e) =>
-                            setProfile((prev) => ({ ...prev, academicDegree: e.target.value }))
+                        <CustomSelect
+                          value={String(profile?.academicDegree || 'NONE').toUpperCase()}
+                          onChange={(val) =>
+                            setProfile((prev) => ({ ...prev, academicDegree: val }))
                           }
-                          className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Tanlang...</option>
-                          <option value="DSc">DSc (Fan doktori)</option>
-                          <option value="PhD">PhD (Falsafa doktori / Fan nomzodi)</option>
-                          <option value="Magistr">Magistr</option>
-                          <option value="Yo'q">Ilmiy darajasiz</option>
-                        </select>
+                          placeholder="Tanlang..."
+                          options={[
+                            { value: 'NONE', label: 'Ilmiy darajasiz' },
+                            { value: 'PHD', label: 'PhD (Falsafa doktori)' },
+                            { value: 'DSC', label: 'DSc (Fan doktori)' },
+                          ]}
+                        />
                       </div>
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                           Ilmiy unvon
                         </label>
-                        <select
-                          value={profile?.academicTitle || ''}
-                          onChange={(e) =>
-                            setProfile((prev) => ({ ...prev, academicTitle: e.target.value }))
+                        <CustomSelect
+                          value={String(profile?.academicTitle || 'NONE').toUpperCase()}
+                          onChange={(val) =>
+                            setProfile((prev) => ({ ...prev, academicTitle: val }))
                           }
-                          className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="">Tanlang...</option>
-                          <option value="Professor">Professor</option>
-                          <option value="Dotsent">Dotsent</option>
-                          <option value="Katta ilmiy xodim">Katta ilmiy xodim</option>
-                          <option value="Yo'q">Ilmiy unvonsiz</option>
-                        </select>
+                          placeholder="Tanlang..."
+                          options={[
+                            { value: 'NONE', label: 'Ilmiy unvonsiz' },
+                            { value: 'ASSISTANT', label: 'Assistant' },
+                            { value: 'DOCENT', label: 'Dotsent' },
+                            { value: 'PROFESSOR', label: 'Professor' },
+                          ]}
+                        />
                       </div>
                     </div>
 
@@ -1098,15 +1151,16 @@ export default function ScholarProfileSettingsModal({
                               </div>
                             </div>
 
-                            <a
-                              href="/api/auth/orcid/authorize"
+                            <button
+                              type="button"
+                              onClick={handleOAuthOrcid}
                               className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#A6CE39] hover:bg-[#96bd2d] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#A6CE39]/20 transition-all cursor-pointer text-center"
                             >
                               <span className="w-4 h-4 rounded-full bg-white text-[#A6CE39] flex items-center justify-center font-bold text-[10px]">
                                 iD
                               </span>
                               <span>ORCID orqali rasman bog'lash (OAuth 2.0)</span>
-                            </a>
+                            </button>
                           </div>
 
                           {/* 2-variant: ORCID ID raqamini kiritish (Anti-Cheating tekshiruvi bilan) */}
@@ -1122,6 +1176,7 @@ export default function ScholarProfileSettingsModal({
 
                             <div className="flex flex-col sm:flex-row gap-2">
                               <input
+                                ref={orcidInputRef}
                                 type="text"
                                 value={profile?.orcidId || ''}
                                 onChange={(e) => {
@@ -1687,5 +1742,6 @@ export default function ScholarProfileSettingsModal({
         </motion.div>
       </div>
     </AnimatePresence>
+    </>
   );
 }

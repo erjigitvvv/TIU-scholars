@@ -58,35 +58,41 @@ export async function fetchScholarProfile(scholarIdOrUrl) {
     }
   }
 
-  // 2. OpenAlex zaxirasi
+  // 2. Google Scholar ommaviy profilidan xavfsiz o'qish (SERPAPI_KEY bo'lmaganda)
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
 
-    const openAlexRes = await fetch(`https://api.openalex.org/authors?search=${scholarId}&per-page=1`, {
-      headers: { 'Accept': 'application/json' },
+    const htmlRes = await fetch(`https://scholar.google.com/citations?user=${encodeURIComponent(scholarId)}&hl=en`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
 
-    if (openAlexRes.ok) {
-      const data = await openAlexRes.json();
-      const author = data.results?.[0];
-      if (author) {
+    if (htmlRes.ok) {
+      const html = await htmlRes.text();
+      const nameMatch = html.match(/<div id="gsc_prf_in"[^>]*>([^<]+)<\/div>/i);
+      const statsMatches = [...html.matchAll(/<td class="gsc_rsb_std">(\d+)<\/td>/gi)].map((m) =>
+        parseInt(m[1], 10)
+      );
+      if (nameMatch || statsMatches.length >= 2) {
         return {
           scholarId,
-          fullName: author.display_name,
-          affiliation: author.last_known_institutions?.[0]?.display_name || 'Tashkent International University',
-          totalCitations: author.cited_by_count || 0,
-          hIndex: author.summary_stats?.h_index || 0,
-          i10Index: author.summary_stats?.i10_index || 0,
+          fullName: nameMatch ? nameMatch[1].trim() : `Google Scholar User (${scholarId})`,
+          affiliation: 'Tashkent International University',
+          totalCitations: statsMatches[0] || 0,
+          hIndex: statsMatches[2] || 0,
+          i10Index: statsMatches[4] || 0,
           url: `https://scholar.google.com/citations?user=${scholarId}`,
-          source: 'OPENALEX_SCHOLAR_ESTIMATE',
+          source: 'GOOGLE_SCHOLAR_PUBLIC',
         };
       }
     }
   } catch (err) {
-    console.warn('OpenAlex Scholar fallback error:', err.message);
+    console.warn('Google Scholar public fetch fallback:', err.message);
   }
 
   // Standart qaytish

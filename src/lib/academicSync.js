@@ -48,20 +48,30 @@ export async function connectScholarOrcid(scholarId, orcidInput) {
 
   // 2. ORCID orcid.org rasmiy bazasidan profilni olish
   const profile = await fetchOrcidProfile(cleanOrcid);
-  if (!profile) {
+  if (!profile || profile.notFound) {
     return {
       success: false,
-      error: 'Bunday ORCID ID bo‘yicha orcid.org rasmiy reyestridan profil topilmadi.',
+      error: 'Bunday ORCID ID bo‘yicha orcid.org rasmiy reyestridan profil topilmadi. ID raqamni tekshiring.',
+    };
+  }
+  if (profile.networkError) {
+    return {
+      success: false,
+      error: 'orcid.org rasmiy serveriga ulanib bo‘lmadi (tarmoq xatoligi). Birozdan so‘ng qayta urinib ko‘ring.',
     };
   }
 
-  // 3. Anti-Cheating: Name Verification (Ism va familiya mosligi)
-  if (profile.fullName) {
-    const nameCheck = verifyOrcidNameMatch(scholar.fullName, profile.fullName);
-    if (!nameCheck.match) {
+  // 3. Anti-Cheating: Name Verification (Ism va familiya mosligi - barcha ism variantlari bo'yicha)
+  const candidateNames = (profile.allNames && profile.allNames.length > 0)
+    ? profile.allNames
+    : (profile.fullName ? [profile.fullName] : []);
+
+  if (candidateNames.length > 0) {
+    const anyMatch = candidateNames.some((n) => verifyOrcidNameMatch(scholar.fullName, n).match);
+    if (!anyMatch) {
       return {
         success: false,
-        error: `Anti-Cheating himoyasi: Kiritilgan ORCID egasi ("${profile.fullName}") sizning F.I.Sh. profilingizga ("${scholar.fullName}") mos kelmadi. Boshqa shaxsning hisobini biriktirish taqiqlanadi!`,
+        error: `Anti-Cheating himoyasi: Kiritilgan ORCID egasi ("${profile.fullName || candidateNames[0]}") sizning F.I.Sh. profilingizga ("${scholar.fullName}") mos kelmadi. Boshqa shaxsning hisobini biriktirish taqiqlanadi!`,
       };
     }
   }
