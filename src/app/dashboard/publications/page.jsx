@@ -4,6 +4,7 @@ import { useState, useEffect, startTransition } from 'react'
 import Link from 'next/link'
 import { useLocale } from '@/lib/useLocale'
 import { Plus, BookOpen, CheckCircle, Clock, XCircle, Trash2, Edit, Eye, Award, Search, RefreshCw, Sparkles, Image as ImageIcon, X } from 'lucide-react'
+import CustomSelect from '@/components/ui/CustomSelect'
 
 const PUBS_DICT = {
   uz: {
@@ -428,7 +429,7 @@ export default function PublicationsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 w-full min-h-[calc(100vh-110px)] flex flex-col">
       <div className="neu-card p-6 rounded-3xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
@@ -804,36 +805,44 @@ export default function PublicationsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700">Type</label>
-                    <select
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Nashr turi
+                    </label>
+                    <CustomSelect
                       value={manualForm.type}
-                      onChange={(e) => setManualForm({...manualForm, type: e.target.value})}
-                      className="w-full px-4 py-2 border rounded-xl outline-none bg-white"
-                    >
-                      <option value="SCOPUS">SCOPUS</option>
-                      <option value="WOS">Web of Science (WoS)</option>
-                      <option value="OAK">OAK (Uzbekistan)</option>
-                      <option value="INTERNATIONAL_JOURNAL">International Journal</option>
-                      <option value="LOCAL_JOURNAL">Local Journal</option>
-                      <option value="CONFERENCE">Conference</option>
-                      <option value="MONOGRAPH">Monograph</option>
-                      <option value="TEXTBOOK">Textbook</option>
-                      <option value="PATENT">Patent</option>
-                    </select>
+                      onChange={(val) => setManualForm({ ...manualForm, type: val })}
+                      placeholder="Nashr turini tanlang..."
+                      options={[
+                        { value: 'SCOPUS', label: 'Ilmiy maqola (Scopus)' },
+                        { value: 'WOS', label: 'Ilmiy maqola (Web of Science)' },
+                        { value: 'OAK', label: 'Ilmiy maqola (OAK jurnali)' },
+                        { value: 'INTERNATIONAL_JOURNAL', label: 'Ilmiy maqola (Xalqaro jurnal)' },
+                        { value: 'LOCAL_JOURNAL', label: 'Ilmiy maqola (Mahalliy jurnal)' },
+                        { value: 'DISSERTATION', label: 'Dissertatsiya (PhD / DSc)' },
+                        { value: 'AUTOREFERAT', label: 'Avtoreferat' },
+                        { value: 'CONFERENCE', label: 'Konferensiya tezisi' },
+                        { value: 'MONOGRAPH', label: 'Monografiya' },
+                        { value: 'TEXTBOOK', label: 'Darslik / O‘quv qo‘llanma' },
+                        { value: 'PATENT', label: 'Patent / Guvohnoma' },
+                      ]}
+                    />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-neutral-700">Quartile</label>
-                    <select
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Kvartil (Quartile)
+                    </label>
+                    <CustomSelect
                       value={manualForm.quartile}
-                      onChange={(e) => setManualForm({...manualForm, quartile: e.target.value})}
-                      className="w-full px-4 py-2 border rounded-xl outline-none bg-white"
-                    >
-                      <option value="NONE">None</option>
-                      <option value="Q1">Q1</option>
-                      <option value="Q2">Q2</option>
-                      <option value="Q3">Q3</option>
-                      <option value="Q4">Q4</option>
-                    </select>
+                      onChange={(val) => setManualForm({ ...manualForm, quartile: val })}
+                      placeholder="Kvartilni tanlang..."
+                      options={[
+                        { value: 'NONE', label: 'Kvartilsiz (None)' },
+                        { value: 'Q1', label: 'Q1 (Eng yuqori)' },
+                        { value: 'Q2', label: 'Q2' },
+                        { value: 'Q3', label: 'Q3' },
+                        { value: 'Q4', label: 'Q4' },
+                      ]}
+                    />
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-neutral-700">Journal or Publisher</label>

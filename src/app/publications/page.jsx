@@ -206,8 +206,8 @@ function PublicationsDirectoryContent() {
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-8 sm:py-10 space-y-6">
-      <div className="space-y-1.5">
+    <div className="w-full min-h-[calc(100vh-76px)] flex flex-col px-3 sm:px-5 lg:px-6 py-6 sm:py-8 space-y-5">
+      <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F294A] dark:text-white">
           {tp.title}
         </h1>
@@ -275,16 +275,18 @@ function PublicationsDirectoryContent() {
         </div>
       </div>
 
-      {/* Full-Layout To'liq Nashrlar Jadvali */}
+      {/* Full-Page Layout To'liq Nashrlar Jadvali */}
       {loading ? (
-        <div className="text-center py-20 text-slate-500">Nashrlar yuklanmoqda...</div>
+        <div className="flex-1 flex items-center justify-center py-20 text-slate-500">
+          Nashrlar yuklanmoqda...
+        </div>
       ) : publications.length === 0 ? (
-        <div className="neu-card p-16 rounded-3xl text-center text-slate-500">
+        <div className="flex-1 flex items-center justify-center neu-card p-16 rounded-3xl text-center text-slate-500">
           Tanlangan mezonlar bo‘yicha tasdiqlangan nashrlar topilmadi.
         </div>
       ) : (
-        <div className="w-full neu-card rounded-3xl overflow-hidden">
-          <div className="w-full overflow-x-auto">
+        <div className="flex-1 w-full neu-card rounded-3xl overflow-hidden flex flex-col">
+          <div className="w-full flex-1 overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-20 bg-[#EDF1F7]/95 dark:bg-slate-900/95 backdrop-blur-md shadow-[0_1px_0_rgba(148,163,184,0.28)]">
                 <tr className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">

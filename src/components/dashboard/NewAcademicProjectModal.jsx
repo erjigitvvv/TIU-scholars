@@ -32,12 +32,14 @@ import ScholarAvatar from '@/components/ui/ScholarAvatar';
 import ToastNotification from '@/components/ui/ToastNotification';
 
 const TYPE_OPTIONS = [
-  { value: 'ARTICLE', label: 'Ilmiy Maqola (Scopus / WoS / OAK / Xalqaro)' },
-  { value: 'THESIS', label: 'Konferensiya Tezisi' },
-  { value: 'MONOGRAPH', label: 'Monografiya' },
+  { value: 'ARTICLE', label: 'Ilmiy maqola (Scopus / WoS / OAK / Xalqaro)' },
   { value: 'DISSERTATION', label: 'Dissertatsiya (PhD / DSc)' },
   { value: 'AUTOREFERAT', label: 'Avtoreferat' },
-  { value: 'GRANT', label: 'Grant Arizasi' },
+  { value: 'THESIS', label: 'Konferensiya tezisi' },
+  { value: 'MONOGRAPH', label: 'Monografiya' },
+  { value: 'TEXTBOOK', label: 'Darslik / O‘quv qo‘llanma' },
+  { value: 'PATENT', label: 'Patent / Guvohnoma' },
+  { value: 'GRANT', label: 'Grant arizasi' },
 ];
 
 function formatBytes(bytes) {
