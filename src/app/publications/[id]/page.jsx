@@ -230,7 +230,7 @@ export default async function PublicationDetailPage({ params }) {
   const bibtexAuthors = authorNames.join(' and ') || 'TIU Scholar';
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 py-10 space-y-8">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       <div className="no-print flex items-center justify-between gap-4">
         <Link
           href="/publications"

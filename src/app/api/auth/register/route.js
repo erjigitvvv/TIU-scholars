@@ -19,6 +19,8 @@ export async function POST(request) {
     const {
       email,
       password,
+      firstName,
+      lastName,
       fullName,
       phone,
       departmentId,
@@ -27,12 +29,23 @@ export async function POST(request) {
       orcidId,
     } = body;
 
-    if (!email || !password || !fullName) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    const resolvedFullName =
+      String(fullName || '').trim() ||
+      [String(firstName || '').trim(), String(lastName || '').trim()].filter(Boolean).join(' ');
+
+    if (!email || !password || !resolvedFullName) {
+      return NextResponse.json({ error: 'Barcha majburiy maydonlarni to‘ldiring' }, { status: 400 });
     }
 
-    if (String(password).length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
+    const rawPass = String(password);
+    if (rawPass.length < 6 || !/[A-Z]/.test(rawPass) || !/\d/.test(rawPass)) {
+      return NextResponse.json(
+        {
+          error:
+            'Parol kamida 6 ta belgi, kamida 1 ta katta harf va kamida 1 ta raqamdan iborat bo‘lishi kerak',
+        },
+        { status: 400 }
+      );
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
@@ -76,7 +89,7 @@ export async function POST(request) {
         data: {
           userId: user.id,
           departmentId: resolvedDeptId,
-          fullName: String(fullName).trim(),
+          fullName: resolvedFullName,
           publicEmail: normalizedEmail,
           phone: cleanPhone,
           orcidId: cleanOrcid,
@@ -94,7 +107,7 @@ export async function POST(request) {
           entityId: user.id,
           details: JSON.stringify({
             email: normalizedEmail,
-            fullName: String(fullName).trim(),
+            fullName: resolvedFullName,
             phone: phone ? String(phone).trim() : null,
           }),
         },

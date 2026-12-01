@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireModeratorOrAdmin } from '@/lib/auth';
 import { notifyUser } from '@/lib/notifications';
+import { sendScholarStatusEmail } from '@/lib/mailer';
 
 export async function GET(request) {
   const user = await requireModeratorOrAdmin();
@@ -155,6 +156,13 @@ export async function PATCH(request) {
         message: 'Ilmiy bo‘lim tomonidan arizangiz tasdiqlandi. Endi kabinetingizdan to‘liq foydalanishingiz mumkin.',
         link: '/dashboard',
       });
+      await sendScholarStatusEmail({
+        to: updatedUser.email,
+        fullName: updatedUser.scholarProfile?.fullName,
+        status: 'ACTIVE',
+        facultyName: updatedUser.scholarProfile?.department?.faculty?.nameUz || '',
+        departmentName: updatedUser.scholarProfile?.department?.nameUz || '',
+      }).catch((err) => console.error('Scholar approval email error:', err));
     } else if (accountStatus === 'REJECTED') {
       await notifyUser({
         userId,
@@ -165,6 +173,12 @@ export async function PATCH(request) {
           : 'Ro‘yxatdan o‘tish arizangiz ilmiy bo‘lim tomonidan rad etildi.',
         link: '/dashboard/profile',
       });
+      await sendScholarStatusEmail({
+        to: updatedUser.email,
+        fullName: updatedUser.scholarProfile?.fullName,
+        status: 'REJECTED',
+        rejectionReason: rejectionReason || '',
+      }).catch((err) => console.error('Scholar rejection email error:', err));
     } else if (accountStatus === 'SUSPENDED') {
       await notifyUser({
         userId,

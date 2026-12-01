@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireModeratorOrAdmin } from '@/lib/auth';
 import { recalculateScholarMetrics } from '@/lib/scoring';
 import { notifyUser } from '@/lib/notifications';
+import { sendModerationStatusEmail } from '@/lib/mailer';
 
 export async function GET(request) {
   const user = await requireModeratorOrAdmin();
@@ -352,6 +353,25 @@ export async function PATCH(request) {
           : `"${updatedItem.title || itemLabel}" rad etildi. Sabab: ${rejectionReason}`,
         link: linkMap[type] || '/dashboard',
       });
+
+      const targetUser = await prisma.user.findUnique({
+        where: { id: targetUserId },
+        select: {
+          email: true,
+          scholarProfile: { select: { fullName: true } },
+        },
+      });
+      if (targetUser?.email) {
+        await sendModerationStatusEmail({
+          to: targetUser.email,
+          fullName: targetUser.scholarProfile?.fullName || '',
+          itemLabel,
+          itemTitle: updatedItem.title || updatedItem.studentName || itemLabel,
+          isApproved,
+          rejectionReason: rejectionReason || '',
+          link: linkMap[type] || '/dashboard',
+        }).catch((err) => console.error('Moderation email error:', err));
+      }
     }
 
     // Auto-publish public ACHIEVEMENT news item for high-impact approved publications or grants

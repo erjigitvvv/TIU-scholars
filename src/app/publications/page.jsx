@@ -206,9 +206,9 @@ function PublicationsDirectoryContent() {
   ];
 
   return (
-    <div className="w-full px-6 sm:px-10 lg:px-16 2xl:px-24 py-12 space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-extrabold text-[#0F294A] dark:text-white">
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-8 sm:py-10 space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F294A] dark:text-white">
           {tp.title}
         </h1>
         <p className="text-slate-600 dark:text-slate-400 text-sm">{tp.subtitle}</p>
@@ -284,7 +284,7 @@ function PublicationsDirectoryContent() {
         </div>
       ) : (
         <div className="w-full neu-card rounded-3xl overflow-hidden">
-          <div className="w-full max-h-[68vh] overflow-auto">
+          <div className="w-full overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-20 bg-[#EDF1F7]/95 dark:bg-slate-900/95 backdrop-blur-md shadow-[0_1px_0_rgba(148,163,184,0.28)]">
                 <tr className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
