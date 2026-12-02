@@ -105,7 +105,6 @@ export default function AdminShell({ user, locale = 'uz', children }) {
     },
     { href: '/admin/scholars', label: t.scholars, icon: Users },
     { href: '/admin/announcements', label: t.announcements, icon: Megaphone },
-    { href: '/admin/kpi', label: t.kpi, icon: Target },
     { href: '/admin/reports', label: t.reports, icon: FileSpreadsheet },
     {
       href: '/admin/profile',

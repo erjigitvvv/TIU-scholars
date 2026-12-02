@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useLocale } from '@/lib/useLocale';
 import TelegramAnnouncementCommentsModal from '@/components/announcements/TelegramAnnouncementCommentsModal';
+import CustomSelect from '@/components/ui/CustomSelect';
 
 const DICT = {
   uz: {
@@ -225,11 +226,17 @@ export default function AdminAnnouncementsPage() {
 
   // Archive / Restore Algorithm
   const toggleArchive = async (item) => {
-    const nextStatus = item.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED';
+    const isExpired = item.deadline && new Date(item.deadline) < new Date();
+    const isCurrentlyArchived = item.status === 'ARCHIVED' || isExpired;
+    const nextStatus = isCurrentlyArchived ? 'PUBLISHED' : 'ARCHIVED';
+    const payload = { id: item.id, status: nextStatus };
+    if (nextStatus === 'PUBLISHED' && isExpired) {
+      payload.deadline = null;
+    }
     await fetch('/api/admin/announcements', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: item.id, status: nextStatus }),
+      body: JSON.stringify(payload),
     });
     loadData();
   };
@@ -253,80 +260,62 @@ export default function AdminAnnouncementsPage() {
     return true;
   });
 
+  const allCount = items.length;
+  const activeCount = items.filter(
+    (it) => it.status === 'PUBLISHED' && (!it.deadline || new Date(it.deadline) >= now)
+  ).length;
+  const archivedCount = items.filter(
+    (it) => it.status === 'ARCHIVED' || (it.deadline && new Date(it.deadline) < now)
+  ).length;
+
+  const statusDropdownOptions = [
+    { value: 'ALL', label: `${t.filters.ALL} (${allCount})` },
+    { value: 'ACTIVE', label: `${t.filters.ACTIVE} (${activeCount})` },
+    { value: 'ARCHIVED', label: `${t.filters.ARCHIVED} (${archivedCount})` },
+  ];
+
+  const categoryDropdownOptions = [
+    { value: 'ALL', label: locale === 'ru' ? 'Все категории' : locale === 'en' ? 'All Categories' : 'Barcha kategoriyalar' },
+    ...Object.entries(t.categories).map(([catKey, catVal]) => ({
+      value: catKey,
+      label: catVal,
+    })),
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Page Title & New Action */}
+      {/* Page Title */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">{t.title}</h2>
-          <p className="text-sm text-slate-500 mt-0.5">{t.subtitle}</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t.title}</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{t.subtitle}</p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F294A] hover:bg-blue-900 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4" /> {t.newBtn}
-        </button>
       </div>
 
-      {/* Archive & Status Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-        {/* Archive Engine Tabs */}
-        <div className="flex flex-wrap gap-1.5">
-          {Object.entries(t.filters).map(([key, label]) => {
-            const count =
-              key === 'ALL'
-                ? items.length
-                : key === 'ACTIVE'
-                ? items.filter((it) => it.status === 'PUBLISHED' && (!it.deadline || new Date(it.deadline) >= now)).length
-                : items.filter((it) => it.status === 'ARCHIVED' || (it.deadline && new Date(it.deadline) < now)).length;
-
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setStatusFilter(key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  statusFilter === key
-                    ? 'bg-[#0F294A] text-white shadow-xs'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
-              >
-                <span>{label}</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                  statusFilter === key ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'
-                }`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+      {/* Status & Category Filter Drop-downs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div>
+          <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 px-1">
+            {locale === 'ru' ? 'Статус объявлений' : locale === 'en' ? 'Status' : 'E’lonlar holati'}
+          </label>
+          <CustomSelect
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={statusDropdownOptions}
+            placeholder={t.filters.ALL}
+          />
         </div>
 
-        {/* Category Filter */}
-        <div className="flex flex-wrap gap-1">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('ALL')}
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-              categoryFilter === 'ALL' ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            Hammasi
-          </button>
-          {Object.entries(t.categories).map(([catKey, catVal]) => (
-            <button
-              key={catKey}
-              type="button"
-              onClick={() => setCategoryFilter(catKey)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                categoryFilter === catKey ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {catVal}
-            </button>
-          ))}
+        <div>
+          <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1 px-1">
+            {locale === 'ru' ? 'Категория' : locale === 'en' ? 'Category' : 'Kategoriya'}
+          </label>
+          <CustomSelect
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            options={categoryDropdownOptions}
+            placeholder="Barcha kategoriyalar"
+          />
         </div>
       </div>
 

@@ -8,8 +8,12 @@ export default async function AdminLayout({ children }) {
   const locale = cookieStore.get('NEXT_LOCALE')?.value || 'uz';
   const user = await getCurrentUser();
 
-  if (!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'MODERATOR')) {
-    redirect('/login');
+  if (
+    !user ||
+    user.accountStatus !== 'ACTIVE' ||
+    (user.role !== 'SUPER_ADMIN' && user.role !== 'MODERATOR')
+  ) {
+    redirect('/login?redirect=/admin');
   }
 
   return (

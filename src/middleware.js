@@ -31,7 +31,9 @@ export async function middleware(request) {
     const { role } = verified.payload;
 
     if (pathname.startsWith('/admin') && role !== 'SUPER_ADMIN' && role !== 'MODERATOR') {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
+      const url = new URL('/login', request.url);
+      url.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(url);
     }
 
     return NextResponse.next();
