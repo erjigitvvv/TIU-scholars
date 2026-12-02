@@ -354,9 +354,14 @@ export default async function ScholarPublicationDetailPage({ params }) {
                   <BookOpen className="w-5 h-5 text-emerald-600" />
                   <span>Maqola Matni & Fayl</span>
                 </h3>
-                <PublicationPdfButton url={publication.url} title={publication.title} />
+                <PublicationPdfButton pdfUrl={publication.url} locale="uz" />
               </div>
-              <PublicationReaderSection url={publication.url} title={publication.title} />
+              <PublicationReaderSection
+                abstractTitle="Maqola matni"
+                abstractText={`«${publication.title}» — ${publication.journalOrPublisher} (${publication.year}).`}
+                pdfUrl={publication.url}
+                locale="uz"
+              />
             </div>
           )}
         </div>
@@ -378,7 +383,7 @@ export default async function ScholarPublicationDetailPage({ params }) {
                 >
                   <div className="flex items-center gap-3">
                     <ScholarAvatar
-                      name={a.scholar?.fullName || 'Muallif'}
+                      fullName={a.scholar?.fullName || 'Muallif'}
                       photoUrl={a.scholar?.photoUrl}
                       size="sm"
                     />
@@ -412,8 +417,13 @@ export default async function ScholarPublicationDetailPage({ params }) {
             </div>
           </div>
 
-          {/* Citation Generator (APA, Harvard, BibTeX) */}
-          <PublicationCitationBox publication={publication} />
+          {/* Citation Generator (APA, IEEE, Harvard, MLA, BibTeX Drop-down) */}
+          <PublicationCitationBox
+            publication={publication}
+            labelTitle="Iqtibos keltirish"
+            copyLabel="Nusxalash"
+            copiedLabel="Nusxalandi"
+          />
         </div>
       </div>
     </div>

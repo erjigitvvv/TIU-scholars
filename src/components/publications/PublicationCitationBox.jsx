@@ -13,26 +13,38 @@ const CITATION_OPTIONS = [
 ];
 
 export default function PublicationCitationBox({
-  title,
-  authorsText,
-  bibtexAuthors,
-  journal,
-  year,
-  doi,
-  type,
-  labelTitle,
-  copyLabel,
-  copiedLabel,
+  publication = null,
+  title: titleProp,
+  authorsText: authorsTextProp,
+  bibtexAuthors: bibtexAuthorsProp,
+  journal: journalProp,
+  year: yearProp,
+  doi: doiProp,
+  type: typeProp,
+  labelTitle = 'Iqtibos keltirish (Citation)',
+  copyLabel = 'Nusxalash',
+  copiedLabel = 'Nusxalandi',
   references = [],
 }) {
   const [format, setFormat] = useState('APA');
   const [copied, setCopied] = useState(false);
 
+  const pubAuthors = Array.isArray(publication?.authors)
+    ? publication.authors.map((a) => a?.scholar?.fullName).filter(Boolean)
+    : [];
+  const title = titleProp || publication?.title || 'Sarlavhasiz';
+  const authorsText = authorsTextProp || pubAuthors.join(', ') || 'TIU Scholar';
+  const bibtexAuthors = bibtexAuthorsProp || pubAuthors.join(' and ') || authorsText || 'TIU Scholar';
+  const journal = journalProp || publication?.journalOrPublisher || 'TIU';
+  const year = yearProp || publication?.year || new Date().getFullYear();
+  const doi = doiProp !== undefined ? doiProp : publication?.doi || '';
+  const type = typeProp || publication?.type || 'SCOPUS';
+
   const apaText = `${authorsText} (${year}). ${title}. ${journal}.${doi ? ` https://doi.org/${doi}` : ''}`;
   const ieeeText = `${authorsText}, "${title}," ${journal}, ${year}.${doi ? ` doi: ${doi}.` : ''}`;
   const harvardText = `${authorsText} (${year}) '${title}', ${journal}.${doi ? ` Available at: https://doi.org/${doi}` : ''}`;
   const mlaText = `${authorsText}. "${title}." ${journal}, ${year}.${doi ? ` https://doi.org/${doi}.` : ''}`;
-  const key = `${(bibtexAuthors.split(',')[0] || 'tiu').trim().split(' ').pop()?.toLowerCase() || 'tiu'}${year}`;
+  const key = `${(String(bibtexAuthors).split(',')[0] || 'tiu').trim().split(' ').pop()?.toLowerCase() || 'tiu'}${year}`;
   const entryType =
     type === 'CONFERENCE' ? 'inproceedings' : type === 'MONOGRAPH' ? 'book' : 'article';
   const bibtexText = `@${entryType}{${key},\n  title={${title}},\n  author={${bibtexAuthors}},\n  journal={${journal}},\n  year={${year}}${doi ? `,\n  doi={${doi}}` : ''}\n}`;
