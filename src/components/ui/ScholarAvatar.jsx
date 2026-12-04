@@ -143,7 +143,7 @@ export default function ScholarAvatar({
         src={photoUrl}
         alt={cleanName}
         onError={() => setImgError(true)}
-        className={`${resolvedClass} rounded-full object-cover object-top shrink-0 ${ringClass} ${hasDegreeRing ? 'ring-2 ring-white dark:ring-slate-900' : ''}`}
+        className={`${resolvedClass} rounded-full object-cover object-center shrink-0 ${ringClass} ${hasDegreeRing ? 'ring-2 ring-white dark:ring-slate-900' : ''}`}
       />
     ) : (
       <div

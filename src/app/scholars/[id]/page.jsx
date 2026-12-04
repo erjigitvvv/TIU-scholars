@@ -516,7 +516,7 @@ export default function ScholarProfilePage() {
         </div>
       )}
 
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-6">
         {/* Top Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -546,36 +546,20 @@ export default function ScholarProfilePage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)] gap-6 items-start">
           {/* LEFT STICKY ACADEMIC PROFILE CARD */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
-            {/* Larger Circular Avatar (w-40 h-40) + Clean White Border + Compact Degree/Title */}
-            <div className="flex flex-col items-center text-center space-y-3.5">
-              <div className="flex flex-col items-center">
-                <ScholarAvatar
-                  photoUrl={s.photoUrl}
-                  fullName={pureName}
-                  index={0}
-                  className="w-40 h-40 ring-4 ring-white dark:ring-slate-800 shadow-lg"
-                />
-                {(degreeLabel || (s.academicTitle && s.academicTitle !== 'NONE')) && (
-                  <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                    {degreeLabel && (
-                      <span className="inline-flex items-center justify-center font-mono text-xs font-bold px-3 py-0.5 rounded-full bg-white/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
-                        {degreeLabel}
-                      </span>
-                    )}
-                    {s.academicTitle && s.academicTitle !== 'NONE' && (
-                      <span className="inline-flex items-center justify-center px-3 py-0.5 bg-[#0F294A] dark:bg-sky-900/60 text-white dark:text-sky-200 text-xs font-bold rounded-full capitalize">
-                        {s.academicTitle.toLowerCase().replace('_', ' ')}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
+          <aside className="lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
+            {/* Circular Avatar (No badges underneath) */}
+            <div className="flex flex-col items-center text-center space-y-3">
+              <ScholarAvatar
+                photoUrl={s.photoUrl}
+                fullName={pureName}
+                index={0}
+                className="w-28 h-28 ring-4 ring-white dark:ring-slate-800 shadow-md"
+              />
 
               <div className="space-y-1.5">
-                <h1 className="text-2xl font-extrabold text-[#0F294A] dark:text-white leading-tight">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#0F294A] dark:text-white leading-tight">
                   {pureName}
                 </h1>
 
@@ -775,7 +759,7 @@ export default function ScholarProfilePage() {
           </aside>
 
           {/* RIGHT MAIN CONTENT: 4 RICH ACADEMIC TABS */}
-          <main className="lg:col-span-8">
+          <main className="min-w-0">
             <div className="bg-[#EEF2F7] dark:bg-slate-900 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] overflow-hidden">
               {/* Tabs Bar */}
               <div className="flex border-b border-slate-200/90 dark:border-slate-800 overflow-x-auto bg-white/40 dark:bg-slate-950/30">
