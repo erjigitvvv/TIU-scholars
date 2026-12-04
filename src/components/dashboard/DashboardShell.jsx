@@ -33,6 +33,7 @@ const LABELS = {
   uz: {
     portalTag: 'Muallif Kabineti',
     overview: "Umumiy ko'rsatkichlar",
+    portfolio: 'Akademik Portfolio',
     academicProjects: 'Ilmiy Loyihalar & Ustaxona',
     researchTools: 'Smart Ilmiy Asboblar',
     publications: 'Nashrlarim',
@@ -48,6 +49,7 @@ const LABELS = {
   ru: {
     portalTag: 'Кабинет автора',
     overview: 'Обзор показателей',
+    portfolio: 'Академическое портфолио',
     academicProjects: 'Научные проекты & Студия',
     researchTools: 'Смарт инструменты',
     publications: 'Мои публикации',
@@ -63,6 +65,7 @@ const LABELS = {
   en: {
     portalTag: 'Scholar Cabinet',
     overview: 'Overview',
+    portfolio: 'Academic Portfolio',
     academicProjects: 'Academic Projects & Studio',
     researchTools: 'Smart Research Tools',
     publications: 'My Publications',
@@ -118,6 +121,7 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
 
   const navItems = [
     { href: '/dashboard', label: t.overview, icon: LayoutDashboard, exact: true },
+    { href: '/dashboard/portfolio', label: t.portfolio, icon: Sparkles },
     { href: '/dashboard/academic-projects', label: t.academicProjects, icon: Layers },
     { href: '/dashboard/publications', label: t.publications, icon: BookOpen },
     { href: '/dashboard/grants', label: t.grants, icon: Briefcase },

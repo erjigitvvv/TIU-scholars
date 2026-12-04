@@ -1,195 +1,197 @@
 'use client';
 
-import { useState, useEffect, startTransition } from 'react';
+import { useState, useEffect, useMemo, startTransition } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Award,
+  ArrowLeft,
+  ExternalLink,
   BookOpen,
   Briefcase,
   GraduationCap,
-  Users,
-  ExternalLink,
-  Mail,
-  BarChart3,
-  TrendingUp,
-  ArrowLeft,
-  Sparkles,
+  Award,
   Share2,
   Check,
-  Copy,
   Building2,
+  FileText,
+  Sparkles,
   Search,
+  Copy,
+  Globe,
+  MapPin,
+  Calendar,
+  Languages,
+  Users,
+  FlaskConical,
+  Plane,
+  Trophy,
+  Camera,
   X,
+  ChevronDown,
+  ChevronUp,
+  Layers,
 } from 'lucide-react';
 import { INTEREST_TRANSLATIONS } from '@/lib/interests';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 import SocialLinkIcon, { detectSocialPlatform } from '@/components/ui/SocialLinkIcon';
+import CustomSelect from '@/components/ui/CustomSelect';
+import ToastNotification from '@/components/ui/ToastNotification';
+import { parseAcademicDossier } from '@/lib/academicDossier';
 
 const LABELS = {
   uz: {
-    backToScholars: 'Olimlar katalogiga qaytish',
-    notFound: 'Olim profili topilmadi yoki faol emas.',
-    shareProfile: 'Profilni ulashish',
-    copied: 'Nusxalandi',
-    copyBibtex: 'BibTeX',
-    tiuScore: 'TIU Ball',
-    hIndex: 'H-Index',
-    citations: 'Jami iqtiboslar',
-    publications: 'Nashrlar',
-    scopusSub: 'Scopus / WoS',
-    breakdownTitle: 'Ball tarkibi (Score Breakdown)',
-    breakdownSub: 'Barcha ilmiy faoliyat yo‘nalishlari bo‘yicha shaffof taqsimot',
-    totalScore: 'Jami:',
-    analyticsTitle: 'Nashrlar dinamikasi va tarkibi',
-    educationTitle: 'Taʼlim va ilmiy daraja himoyasi',
-    bioTitle: 'Ilmiy faoliyat haqida',
-    interestsTitle: 'Ilmiy yo‘nalishlar',
+    back: 'Olimlar katalogiga qaytish',
+    share: 'Profilni ulashish',
+    copied: 'Nusxalandi!',
+    notFound: 'Olim profili topilmadi.',
+    loading: 'Profil yuklanmoqda...',
+    bioTitle: 'Olim haqida',
+    interestsTitle: 'Ilmiy qiziqishlar',
+    languagesTitle: 'Tillar',
+    readMore: 'To‘liq o‘qish',
+    showLess: 'Qisqartirish',
+    moreTags: 'yana',
     tabs: {
+      overview: 'Asosiy ma’lumotlar',
+      research: 'Tadqiqotlar',
       publications: 'Nashrlar',
-      grants: 'Grantlar',
-      supervisions: 'Shogirdlar',
-      coauthors: 'Hammualliflar',
+      activities: 'Faoliyat',
     },
-    approvedPubs: 'Tasdiqlangan nashrlar ro‘yxati',
+    sections: {
+      education: 'Ta’limi',
+      positions: 'Lavozimlari',
+      experience: 'Ilmiy tajribasi',
+      service: 'Ilmiy jamoatchilik faoliyati',
+      visits: 'Ilmiy tashriflar',
+      languages: 'Tillar',
+      researchOverview: 'Tadqiqotlar: Umumiy ma’lumot',
+      collaborations: 'Xalqaro hamkorlik',
+    },
+    pubSearchPh: 'Nashr nomi, jurnal yoki DOI bo‘yicha qidirish...',
     allYears: 'Barcha yillar',
-    allQuartiles: 'Barcha kvartillar',
     allTypes: 'Barcha turlar',
-    searchPlaceholder: 'Maqola nomi, jurnal yoki DOI bo‘yicha qidirish...',
-    viewDetails: 'Batafsil',
-    noPubs: 'Tanlangan filtr bo‘yicha nashrlar topilmadi.',
-    grantsTitle: 'Ilmiy grantlar va loyihalar',
-    noGrants: 'Grant loyihalari kiritilmagan.',
-    present: 'Hozirgacha',
-    role: 'Roli',
-    supervisionsTitle: 'PhD / DSc ilmiy rahbarlik',
-    noSupervisions: 'Ilmiy rahbarlik ma’lumotlari yo‘q.',
-    student: 'Shogird',
-    dissertation: 'Dissertatsiya',
-    coauthorsTitle: 'Hammualliflar tarmog‘i',
-    noCoauthors: 'Hammualliflar topilmadi.',
-    sharedPubs: 'ta hammualliflik',
-    citationsCount: 'Iqtiboslar',
-    breakdown: {
-      scopusWos: 'Scopus / WoS',
-      oak: 'OAK Jurnallar',
-      otherPubs: 'Boshqa nashrlar',
-      citations: 'Iqtiboslar',
-      grants: 'Grantlar',
-      supervisions: 'Rahbarlik',
+    allTopics: 'Barcha mavzular',
+    noPubs: 'Tanlangan filtrlar bo‘yicha nashrlar topilmadi.',
+    copyDoi: 'DOI nusxalash',
+    copyBibtex: 'BibTeX nusxalash',
+    viewPub: 'Batafsil',
+    activityFilters: {
+      ALL: 'Barchasi',
+      projects: 'Loyihalar',
+      trips: 'Safarlar',
+      conferences: 'Konferensiyalar',
+      awards: 'Mukofotlar',
+      gallery: 'Lavhalar',
+      supervisions: 'Ilmiy rahbarlik',
     },
+    emptyOverview: 'Hozircha batafsil akademik tarjimai hol kiritilmagan.',
+    emptyResearch: 'Hozircha tadqiqotlar va xalqaro hamkorlik ma’lumotlari kiritilmagan.',
+    emptyActivities: 'Hozircha faoliyat ma’lumotlari kiritilmagan.',
   },
   ru: {
-    backToScholars: 'Вернуться в каталог ученых',
-    notFound: 'Профиль ученого не найден или неактивен.',
-    shareProfile: 'Поделиться профилем',
-    copied: 'Скопировано',
-    copyBibtex: 'BibTeX',
-    tiuScore: 'Балл TIU',
-    hIndex: 'H-индекс',
-    citations: 'Всего цитирований',
-    publications: 'Публикации',
-    scopusSub: 'Scopus / WoS',
-    breakdownTitle: 'Структура балла (Score Breakdown)',
-    breakdownSub: 'Прозрачное распределение по всем направлениям деятельности',
-    totalScore: 'Итого:',
-    analyticsTitle: 'Динамика и структура публикаций',
-    educationTitle: 'Образование и защита степени',
-    bioTitle: 'О научной деятельности',
+    back: 'Вернуться в каталог учёных',
+    share: 'Поделиться',
+    copied: 'Скопировано!',
+    notFound: 'Профиль учёного не найден.',
+    loading: 'Загрузка профиля...',
+    bioTitle: 'Об учёном',
     interestsTitle: 'Научные интересы',
+    languagesTitle: 'Языки',
+    readMore: 'Читать полностью',
+    showLess: 'Свернуть',
+    moreTags: 'ещё',
     tabs: {
+      overview: 'Основная информация',
+      research: 'Исследования',
       publications: 'Публикации',
-      grants: 'Гранты',
-      supervisions: 'Ученики',
-      coauthors: 'Соавторы',
+      activities: 'Деятельность',
     },
-    approvedPubs: 'Список утвержденных публикаций',
+    sections: {
+      education: 'Образование',
+      positions: 'Должности',
+      experience: 'Научный опыт',
+      service: 'Научно-общественная деятельность',
+      visits: 'Научные визиты',
+      languages: 'Языки',
+      researchOverview: 'Общая информация об исследованиях',
+      collaborations: 'Международное сотрудничество',
+    },
+    pubSearchPh: 'Поиск по названию, журналу или DOI...',
     allYears: 'Все годы',
-    allQuartiles: 'Все квартили',
     allTypes: 'Все типы',
-    searchPlaceholder: 'Поиск по названию, журналу или DOI...',
-    viewDetails: 'Подробнее',
-    noPubs: 'Публикации по выбранному фильтру не найдены.',
-    grantsTitle: 'Научные гранты и проекты',
-    noGrants: 'Грантовые проекты не указаны.',
-    present: 'По наст. время',
-    role: 'Роль',
-    supervisionsTitle: 'Научное руководство PhD / DSc',
-    noSupervisions: 'Нет данных о научном руководстве.',
-    student: 'Соискатель',
-    dissertation: 'Диссертация',
-    coauthorsTitle: 'Сеть соавторов',
-    noCoauthors: 'Соавторы не найдены.',
-    sharedPubs: 'совм. публ.',
-    citationsCount: 'Цитирования',
-    breakdown: {
-      scopusWos: 'Scopus / WoS',
-      oak: 'Журналы ВАК',
-      otherPubs: 'Другие публ.',
-      citations: 'Цитирования',
-      grants: 'Гранты',
+    allTopics: 'Все темы',
+    noPubs: 'Публикации по выбранным фильтрам не найдены.',
+    copyDoi: 'Копировать DOI',
+    copyBibtex: 'Копировать BibTeX',
+    viewPub: 'Подробнее',
+    activityFilters: {
+      ALL: 'Все',
+      projects: 'Проекты',
+      trips: 'Поездки',
+      conferences: 'Конференции',
+      awards: 'Награды',
+      gallery: 'Фотогалерея',
       supervisions: 'Руководство',
     },
+    emptyOverview: 'Подробное академическое резюме ещё не добавлено.',
+    emptyResearch: 'Информация об исследованиях и сотрудничестве пока не добавлена.',
+    emptyActivities: 'Записи о деятельности пока не добавлены.',
   },
   en: {
-    backToScholars: 'Back to Scholars Directory',
-    notFound: 'Scholar profile not found or inactive.',
-    shareProfile: 'Share Profile',
-    copied: 'Copied',
-    copyBibtex: 'BibTeX',
-    tiuScore: 'TIU Score',
-    hIndex: 'H-Index',
-    citations: 'Total Citations',
-    publications: 'Publications',
-    scopusSub: 'Scopus / WoS',
-    breakdownTitle: 'Score Breakdown',
-    breakdownSub: 'Transparent point distribution across all academic activities',
-    totalScore: 'Total:',
-    analyticsTitle: 'Publication Dynamics & Mix',
-    educationTitle: 'Education & Degree Defense',
-    bioTitle: 'Academic Biography',
+    back: 'Back to Scholars Directory',
+    share: 'Share Profile',
+    copied: 'Copied!',
+    notFound: 'Scholar profile not found.',
+    loading: 'Loading profile...',
+    bioTitle: 'About',
     interestsTitle: 'Research Interests',
+    languagesTitle: 'Languages',
+    readMore: 'Read more',
+    showLess: 'Show less',
+    moreTags: 'more',
     tabs: {
+      overview: 'Overview',
+      research: 'Research',
       publications: 'Publications',
-      grants: 'Grants',
-      supervisions: 'Supervisions',
-      coauthors: 'Co-Authors',
+      activities: 'Activities',
     },
-    approvedPubs: 'Approved Publications',
+    sections: {
+      education: 'Education',
+      positions: 'Positions & Career',
+      experience: 'Research Experience',
+      service: 'Academic & Editorial Service',
+      visits: 'Academic Visits',
+      languages: 'Languages',
+      researchOverview: 'Research Overview',
+      collaborations: 'International Collaborations',
+    },
+    pubSearchPh: 'Search by title, journal, or DOI...',
     allYears: 'All Years',
-    allQuartiles: 'All Quartiles',
     allTypes: 'All Types',
-    searchPlaceholder: 'Search by title, journal, or DOI...',
-    viewDetails: 'Details',
+    allTopics: 'All Topics',
     noPubs: 'No publications match the selected filters.',
-    grantsTitle: 'Research Grants & Projects',
-    noGrants: 'No grant projects listed.',
-    present: 'Present',
-    role: 'Role',
-    supervisionsTitle: 'PhD / DSc Supervisions',
-    noSupervisions: 'No supervision records.',
-    student: 'Candidate',
-    dissertation: 'Dissertation',
-    coauthorsTitle: 'Co-Authors Network',
-    noCoauthors: 'No co-authors found.',
-    sharedPubs: 'shared pubs',
-    citationsCount: 'Citations',
-    breakdown: {
-      scopusWos: 'Scopus / WoS',
-      oak: 'OAK Journals',
-      otherPubs: 'Other Pubs',
-      citations: 'Citations',
-      grants: 'Grants',
+    copyDoi: 'Copy DOI',
+    copyBibtex: 'Copy BibTeX',
+    viewPub: 'Details',
+    activityFilters: {
+      ALL: 'All',
+      projects: 'Projects',
+      trips: 'Trips',
+      conferences: 'Conferences',
+      awards: 'Awards',
+      gallery: 'Gallery',
       supervisions: 'Supervisions',
     },
+    emptyOverview: 'Detailed academic CV has not been added yet.',
+    emptyResearch: 'Research overview and collaborations have not been added yet.',
+    emptyActivities: 'No activity records added yet.',
   },
 };
 
 function getCookieLocale() {
   if (typeof document === 'undefined') return 'uz';
   const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]*)/);
-  const val = match ? decodeURIComponent(match[1]) : 'uz';
-  return LABELS[val] ? val : 'uz';
+  return match ? decodeURIComponent(match[1]) : 'uz';
 }
 
 function getPureFullName(rawName = '') {
@@ -199,55 +201,72 @@ function getPureFullName(rawName = '') {
     .trim();
 }
 
+function cleanPubTitle(rawTitle = '') {
+  return rawTitle
+    .replace(
+      /^(OAK Journal|OAK|Web of Science|Scopus\s*Q[1-4]|Scopus|Patent|Monograph|Textbook|Local Journal|International Journal|Conference)\s*:\s*/i,
+      ''
+    )
+    .trim();
+}
+
 function buildBibtex(pub, authorName) {
-  const key = `${(authorName || 'scholar').split(' ').pop()?.toLowerCase() || 'ref'}${pub.year || ''}`;
-  const entryType = pub.type === 'CONFERENCE' ? 'inproceedings' : pub.type === 'MONOGRAPH' ? 'book' : 'article';
-  return `@${entryType}{${key},\n  title={${pub.title}},\n  author={${authorName}},\n  journal={${pub.journalOrPublisher || ''}},\n  year={${pub.year || ''}}${pub.doi ? `,\n  doi={${pub.doi}}` : ''}\n}`;
+  const cleanTitle = cleanPubTitle(pub.title);
+  const key = `${(authorName.split(/\s+/).pop() || 'tiu').toLowerCase().replace(/[^a-z0-9]/g, '')}${pub.year || ''}`;
+  const entryType =
+    pub.type === 'CONFERENCE' ? 'inproceedings' : pub.type === 'MONOGRAPH' ? 'book' : 'article';
+  return `@${entryType}{${key},\n  title={${cleanTitle}},\n  author={${authorName}},\n  journal={${pub.journalOrPublisher || 'TIU'}},\n  year={${pub.year || ''}}${pub.doi ? `,\n  doi={${pub.doi}}` : ''}\n}`;
 }
 
 export default function ScholarProfilePage() {
-  const params = useParams();
-  const { id } = params;
+  const { id } = useParams();
   const [locale, setLocale] = useState('uz');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('publications');
-  const [copiedProfile, setCopiedProfile] = useState(false);
-  const [copiedBibId, setCopiedBibId] = useState(null);
+  const [activeTab, setActiveTab] = useState('overview'); // overview | research | publications | activities
+  const [activityFilter, setActivityFilter] = useState('ALL');
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [toast, setToast] = useState(null);
 
+  // Left card expandables (handles long bio & many tags cleanly)
+  const [bioExpanded, setBioExpanded] = useState(false);
+  const [tagsExpanded, setTagsExpanded] = useState(false);
+
+  // Publication filters
+  const [pubSearch, setPubSearch] = useState('');
   const [pubYear, setPubYear] = useState('ALL');
   const [pubType, setPubType] = useState('ALL');
-  const [pubQuartile, setPubQuartile] = useState('ALL');
-  const [pubSearch, setPubSearch] = useState('');
+  const [pubTopic, setPubTopic] = useState('ALL');
+
+  // Image Lightbox state
+  const [lightboxImg, setLightboxImg] = useState(null); // { url, caption }
+
+  const showToast = (text, type = 'success', title = '') => {
+    setToast({ text, type, title });
+  };
 
   useEffect(() => {
-    const syncLocale = () => setLocale(getCookieLocale());
-    syncLocale();
-    const timer = setInterval(syncLocale, 500);
-    return () => clearInterval(timer);
+    const updateLocale = () => setLocale(getCookieLocale());
+    updateLocale();
+    const interval = setInterval(updateLocale, 400);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
     async function fetchProfile() {
       try {
-        const res = await fetch(`/api/scholars/${id}`, { signal: controller.signal });
-        const json = await res.json();
-        if (json.scholar) {
-          startTransition(() => {
-            setData(json);
-          });
+        const res = await fetch(`/api/scholars/${id}`);
+        if (res.ok) {
+          const json = await res.json();
+          startTransition(() => setData(json));
         }
       } catch (err) {
-        if (err.name !== 'AbortError') console.error(err);
+        console.error(err);
       } finally {
-        if (!controller.signal.aborted) {
-          startTransition(() => setLoading(false));
-        }
+        startTransition(() => setLoading(false));
       }
     }
-    fetchProfile();
-    return () => controller.abort();
+    if (id) fetchProfile();
   }, [id]);
 
   const L = LABELS[locale] || LABELS.uz;
@@ -259,54 +278,41 @@ export default function ScholarProfilePage() {
     return item.nameUz || item.nameEn || item.nameRu;
   };
 
-  const handleShareProfile = async () => {
+  const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopiedProfile(true);
-      setTimeout(() => setCopiedProfile(false), 2000);
-    } catch {
-      // ignore clipboard errors
-    }
+      setCopiedLink(true);
+      showToast('Profil havolasi nusxalandi!', 'success');
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {}
   };
 
-  const handleCopyBibtex = async (pub, authorName) => {
+  const handleCopyText = async (text, label) => {
     try {
-      await navigator.clipboard.writeText(buildBibtex(pub, authorName));
-      setCopiedBibId(pub.id);
-      setTimeout(() => setCopiedBibId(null), 1800);
+      await navigator.clipboard.writeText(text);
+      showToast(`${label} nusxalandi!`, 'success');
     } catch {
-      // ignore
+      showToast('Nusxalashda xatolik', 'error');
     }
   };
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-pulse">
-          <div className="lg:col-span-4 h-[520px] rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
-          <div className="lg:col-span-8 space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-24 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70" />
-              ))}
-            </div>
-            <div className="h-40 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
-            <div className="h-72 rounded-3xl bg-slate-200/70 dark:bg-slate-800/70" />
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center text-slate-500 dark:text-slate-400">
+        {L.loading}
       </div>
     );
   }
 
-  if (!data?.scholar) {
+  if (!data || !data.scholar) {
     return (
-      <div className="max-w-3xl mx-auto px-6 py-24 text-center space-y-4">
-        <p className="text-slate-500 dark:text-slate-400 text-lg">{L.notFound}</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 text-center space-y-4">
+        <p className="text-slate-500 dark:text-slate-400">{L.notFound}</p>
         <Link
           href="/scholars"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F294A] text-white text-sm font-semibold hover:bg-blue-800 transition-colors"
+          className="inline-flex items-center gap-2 text-blue-600 dark:text-sky-400 font-semibold hover:underline"
         >
-          <ArrowLeft className="w-4 h-4" /> {L.backToScholars}
+          <ArrowLeft className="w-4 h-4" /> {L.back}
         </Link>
       </div>
     );
@@ -314,29 +320,29 @@ export default function ScholarProfilePage() {
 
   const s = data.scholar;
   const pureName = getPureFullName(s.fullName);
+  const dossier = parseAcademicDossier(s.academicDossier);
   const degreeLabel =
-    s.academicDegree === 'DSC' ? 'DSc' : s.academicDegree === 'PHD' ? 'PhD' : '';
+    String(s.academicDegree || '').toUpperCase() === 'DSC'
+      ? 'DSc'
+      : String(s.academicDegree || '').toUpperCase() === 'PHD'
+      ? 'PhD'
+      : '';
 
-  const years = Array.from(new Set(s.publications.map((p) => p.year).filter(Boolean))).sort(
-    (a, b) => b - a
-  );
+  const positionText =
+    locale === 'ru'
+      ? s.positionRu || s.positionUz
+      : locale === 'en'
+      ? s.positionEn || s.positionUz
+      : s.positionUz;
 
-  const filteredPubs = s.publications.filter((p) => {
-    if (pubYear !== 'ALL' && String(p.year) !== pubYear) return false;
-    if (pubType !== 'ALL' && p.type !== pubType) return false;
-    if (pubQuartile !== 'ALL' && p.quartile !== pubQuartile) return false;
-    if (pubSearch.trim()) {
-      const q = pubSearch.trim().toLowerCase();
-      const hay = `${p.title || ''} ${p.journalOrPublisher || ''} ${p.doi || ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-  const yearlyStats = s.yearlyStats || [];
-  const maxYearCount = Math.max(1, ...yearlyStats.map((y) => y.count));
-  const quartileStats = s.quartileStats || { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-  const typeStatsEntries = Object.entries(s.typeStats || {}).sort((a, b) => b[1] - a[1]);
+  // Hero Bio (prefer dossier.heroBio -> fallback to s.bioUz/Ru/En)
+  const heroBio =
+    (locale === 'ru'
+      ? dossier.heroBio.ru || dossier.heroBio.uz || s.bioRu || s.bioUz
+      : locale === 'en'
+      ? dossier.heroBio.en || dossier.heroBio.uz || s.bioEn || s.bioUz
+      : dossier.heroBio.uz || s.bioUz || s.bioEn) || '';
+  const isLongBio = heroBio.length > 260;
 
   let interests = [];
   try {
@@ -345,248 +351,410 @@ export default function ScholarProfilePage() {
   } catch {
     interests = [];
   }
+  const visibleInterests = tagsExpanded ? interests : interests.slice(0, 6);
+  const hiddenInterestCount = Math.max(0, interests.length - 6);
 
-  const bioText =
-    locale === 'ru'
-      ? s.bioRu || s.bioUz || s.bioEn
-      : locale === 'en'
-      ? s.bioEn || s.bioUz || s.bioRu
-      : s.bioUz || s.bioEn || s.bioRu;
+  // Publications filters
+  const years = Array.from(new Set((s.publications || []).map((p) => p.year).filter(Boolean))).sort(
+    (a, b) => b - a
+  );
+  const types = Array.from(new Set((s.publications || []).map((p) => p.type).filter(Boolean)));
 
-  const positionText =
-    locale === 'ru'
-      ? s.positionRu || s.positionUz || s.positionEn
-      : locale === 'en'
-      ? s.positionEn || s.positionUz || s.positionRu
-      : s.positionUz || s.positionEn || s.positionRu;
+  const yearOptions = [
+    { value: 'ALL', label: L.allYears },
+    ...years.map((y) => ({ value: String(y), label: String(y) })),
+  ];
+  const typeOptions = [
+    { value: 'ALL', label: L.allTypes },
+    ...types.map((t) => ({ value: t, label: t.replace(/_/g, ' ') })),
+  ];
+  const topicOptions = [
+    { value: 'ALL', label: L.allTopics },
+    ...interests.map((tag) => ({
+      value: tag,
+      label: INTEREST_TRANSLATIONS[tag]?.[locale] || tag,
+    })),
+  ];
 
-  const educationText =
-    locale === 'ru'
-      ? s.educationRu || s.educationUz || s.educationEn
-      : locale === 'en'
-      ? s.educationEn || s.educationUz || s.educationRu
-      : s.educationUz || s.educationEn || s.educationRu;
+  const filteredPubs = (s.publications || []).filter((p) => {
+    if (pubYear !== 'ALL' && String(p.year) !== pubYear) return false;
+    if (pubType !== 'ALL' && p.type !== pubType) return false;
+    if (pubTopic !== 'ALL') {
+      const needle = pubTopic.toLowerCase();
+      const hay = `${p.title || ''} ${p.journalOrPublisher || ''}`.toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    if (pubSearch.trim()) {
+      const q = pubSearch.trim().toLowerCase();
+      const hay = `${p.title || ''} ${p.journalOrPublisher || ''} ${p.doi || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/scholars"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/55 dark:bg-slate-800/55 backdrop-blur-md border border-white/75 dark:border-white/15 shadow-[0_4px_16px_rgba(15,41,74,0.06)] text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/85 hover:text-blue-700 dark:hover:text-sky-400 transition-all"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {L.backToScholars}
-            </Link>
+  // Combine grantProjects + dossier.activities.projects
+  const allProjects = [
+    ...(dossier.activities.projects || []),
+    ...(s.grantProjects || []).map((g) => ({
+      id: `grant-${g.id}`,
+      title: g.title,
+      role: g.role,
+      funder: g.fundingSource,
+      period: `${g.startYear} – ${g.endYear || 'Hozirgacha'}`,
+      description: '',
+      images: [],
+    })),
+  ];
 
+  const allTrips = dossier.activities.trips || [];
+  const allConferences = dossier.activities.conferences || [];
+  const allAwards = dossier.activities.awards || [];
+  const allGallery = dossier.activities.gallery || [];
+  const allSupervisions = s.supervisions || [];
+
+  const totalActivitiesCount =
+    allProjects.length +
+    allTrips.length +
+    allConferences.length +
+    allAwards.length +
+    allGallery.length +
+    allSupervisions.length;
+
+  const hasOverviewData =
+    dossier.education.length > 0 ||
+    Boolean(s.educationUz || s.educationRu || s.educationEn) ||
+    dossier.positions.length > 0 ||
+    dossier.researchExperience.length > 0 ||
+    dossier.academicService.length > 0 ||
+    dossier.academicVisits.length > 0 ||
+    dossier.languages.length > 0;
+
+  const hasResearchData =
+    Boolean(dossier.researchOverview.text) ||
+    dossier.researchOverview.images.length > 0 ||
+    dossier.internationalCollaborations.length > 0;
+
+  // Render clickable thumbnail grid for any item's images
+  const renderImageGrid = (images = []) => {
+    if (!Array.isArray(images) || images.length === 0) return null;
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2.5">
+        {images.map((img, idx) => {
+          const url = typeof img === 'string' ? img : img?.url;
+          const caption = typeof img === 'object' ? img?.caption || '' : '';
+          if (!url) return null;
+          return (
             <button
-              onClick={handleShareProfile}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/55 dark:bg-slate-800/55 backdrop-blur-md border border-white/75 dark:border-white/15 shadow-[0_4px_16px_rgba(15,41,74,0.08)] hover:bg-white/85 hover:border-blue-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+              key={`${url}-${idx}`}
+              type="button"
+              onClick={() => setLightboxImg({ url, caption })}
+              className="group relative rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 aspect-[4/3] cursor-pointer text-left"
             >
-          {copiedProfile ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600">{L.copied}</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="w-3.5 h-3.5 text-slate-400" />
-              <span>{L.shareProfile}</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* 2-Column Portfolio Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-        {/* LEFT STICKY SIDEBAR (Neumorphism Card) */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
-          <div className="flex flex-col items-center text-center space-y-4">
-            <div className="flex flex-col items-center">
-              <ScholarAvatar
-                photoUrl={s.photoUrl}
-                fullName={pureName}
-                index={0}
-                className="w-24 h-24 ring-4 ring-white dark:ring-slate-800 shadow-md"
+              <img
+                src={url}
+                alt={caption || 'Lavha'}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
-              {degreeLabel && (
-                <div className="mt-2.5 z-10">
-                  <span className="inline-flex items-center justify-center font-mono text-[11px] font-bold px-3 py-0.5 rounded-full bg-slate-200/85 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-white dark:border-slate-700 shadow-2xs">
-                    {degreeLabel}
-                  </span>
+              {caption && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-transparent px-2.5 py-1.5 text-[11px] text-white font-medium truncate">
+                  {caption}
                 </div>
               )}
-            </div>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
-            <div className="space-y-2">
-              <h1 className="text-2xl font-extrabold text-[#0F294A] dark:text-white leading-tight">
-                {pureName}
-              </h1>
+  // Social links list
+  const extraSocials = s.socialLinks || {};
+  const allSocialUrls = Array.from(
+    new Set(
+      [
+        s.publicEmail,
+        s.linkedinUrl || extraSocials.linkedin,
+        s.telegramUrl || extraSocials.telegram,
+        extraSocials.website,
+        ...(Array.isArray(extraSocials.custom) ? extraSocials.custom.map((c) => c?.url) : []),
+      ].filter(Boolean)
+    )
+  );
 
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {s.academicTitle && s.academicTitle !== 'NONE' && (
-                  <span className="px-3 py-1 bg-[#0F294A] dark:bg-sky-900/60 text-white dark:text-sky-200 text-xs font-bold rounded-full capitalize">
-                    {s.academicTitle.toLowerCase().replace('_', ' ')}
-                  </span>
-                )}
-                {s.universityRank && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-full border ${
-                      s.universityRank <= 3
-                        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300/80 dark:border-amber-700'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <Award className="w-3.5 h-3.5" /> #{s.universityRank} / {s.totalActiveScholars}
-                  </span>
-                )}
-              </div>
-              {positionText && (
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {positionText}
-                </p>
-              )}
+  return (
+    <>
+      <ToastNotification toast={toast} onClose={() => setToast(null)} duration={3000} />
 
-              {/* Clickable Department & Faculty links */}
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed space-y-0.5 pt-1">
-                {s.department && (
-                  <div>
-                    <Link
-                      href={`/scholars?dept=${s.department.id}`}
-                      className="hover:text-blue-600 dark:hover:text-sky-400 transition-colors inline-flex items-center gap-1"
-                    >
-                      <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      {getLocalizedName(s.department)}
-                    </Link>
-                  </div>
-                )}
-                {s.department?.faculty && (
-                  <div>
-                    <Link
-                      href={`/scholars?faculty=${s.department.faculty.id}`}
-                      className="text-slate-400 dark:text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 transition-colors text-xs"
-                    >
-                      {getLocalizedName(s.department.faculty)}
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
+      {/* Fullscreen Image Lightbox */}
+      {lightboxImg && (
+        <div
+          onClick={() => setLightboxImg(null)}
+          className="fixed inset-0 z-[200] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxImg(null)}
+            className="absolute top-5 right-5 p-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-4xl w-full flex flex-col items-center gap-3"
+          >
+            <img
+              src={lightboxImg.url}
+              alt={lightboxImg.caption || 'Rasm'}
+              className="max-h-[82vh] w-auto rounded-2xl shadow-2xl object-contain"
+            />
+            {lightboxImg.caption && (
+              <p className="text-sm text-white/90 font-medium text-center max-w-2xl">
+                {lightboxImg.caption}
+              </p>
+            )}
           </div>
+        </div>
+      )}
 
-          {/* Academic Profiles (Glassmorphism Buttons) */}
-          {(s.orcidId || s.scopusId || s.googleScholarUrl || s.researchGateUrl) && (
-            <div className="flex flex-wrap justify-center gap-2 pt-1">
-              {s.orcidId && (
-                <a
-                  href={`https://orcid.org/${s.orcidId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/55 dark:bg-slate-800/55 backdrop-blur-md border border-white/75 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.06)] hover:bg-white/85 hover:border-emerald-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-emerald-600" /> ORCID
-                </a>
-              )}
-              {s.scopusId && (
-                <a
-                  href={`https://www.scopus.com/authid/detail.uri?authorId=${s.scopusId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/55 dark:bg-slate-800/55 backdrop-blur-md border border-white/75 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.06)] hover:bg-white/85 hover:border-orange-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-orange-500" /> Scopus
-                </a>
-              )}
-              {s.googleScholarUrl && (
-                <a
-                  href={s.googleScholarUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/55 dark:bg-slate-800/55 backdrop-blur-md border border-white/75 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.06)] hover:bg-white/85 hover:border-blue-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-600" /> Scholar
-                </a>
-              )}
-              {s.researchGateUrl && (
-                <a
-                  href={s.researchGateUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/55 dark:bg-slate-800/55 backdrop-blur-md border border-white/75 dark:border-white/15 shadow-[0_4px_14px_rgba(15,41,74,0.06)] hover:bg-white/85 hover:border-teal-400 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 text-teal-600" /> ResearchGate
-                </a>
-              )}
-            </div>
-          )}
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Top Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/scholars"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0F294A] dark:hover:text-white transition-all shadow-2xs"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {L.back}
+          </Link>
 
-          {/* Education & Degree Defense */}
-          {educationText && (
-            <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5 text-blue-500" />
-                {L.educationTitle}
-              </h2>
-              <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
-                {educationText}
-              </p>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={handleShare}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 transition-all shadow-2xs cursor-pointer"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span className="text-emerald-600">{L.copied}</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4" />
+                <span>{L.share}</span>
+              </>
+            )}
+          </button>
+        </div>
 
-          {/* Bio directly visible */}
-          {bioText && (
-            <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                {L.bioTitle}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                {bioText}
-              </p>
-            </div>
-          )}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          {/* LEFT STICKY ACADEMIC PROFILE CARD */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
+            {/* Larger Circular Avatar (w-32 h-32) + Clean White Border + Small Degree Badge Below */}
+            <div className="flex flex-col items-center text-center space-y-3.5">
+              <div className="flex flex-col items-center">
+                <ScholarAvatar
+                  photoUrl={s.photoUrl}
+                  fullName={pureName}
+                  index={0}
+                  className="w-32 h-32 ring-4 ring-white dark:ring-slate-800 shadow-lg"
+                />
+                {degreeLabel && (
+                  <div className="mt-2.5">
+                    <span className="inline-flex items-center justify-center font-mono text-xs font-bold px-3.5 py-0.5 rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-white dark:border-slate-700 shadow-2xs">
+                      {degreeLabel}
+                    </span>
+                  </div>
+                )}
+              </div>
 
-          {/* Clickable Research Interests */}
-          {interests.length > 0 && (
-            <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-                {L.interestsTitle}
-              </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {interests.map((tag, idx) => {
-                  const localizedTag = INTEREST_TRANSLATIONS[tag]?.[locale] || tag;
-                  return (
-                    <Link
-                      key={idx}
-                      href={`/scholars?q=${encodeURIComponent(localizedTag)}`}
-                      className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-sky-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-sky-300 border border-slate-200/80 dark:border-slate-700 rounded-lg text-xs font-medium transition-colors"
-                    >
-                      {localizedTag}
-                    </Link>
-                  );
-                })}
+              <div className="space-y-1.5">
+                <h1 className="text-2xl font-extrabold text-[#0F294A] dark:text-white leading-tight">
+                  {pureName}
+                </h1>
+
+                {s.academicTitle && s.academicTitle !== 'NONE' && (
+                  <div>
+                    <span className="inline-block px-3 py-1 bg-[#0F294A] dark:bg-sky-900/60 text-white dark:text-sky-200 text-xs font-bold rounded-full capitalize">
+                      {s.academicTitle.toLowerCase().replace('_', ' ')}
+                    </span>
+                  </div>
+                )}
+
+                {positionText && (
+                  <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 pt-0.5">
+                    {positionText}
+                  </p>
+                )}
+
+                <div className="text-xs text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
+                  {s.department && (
+                    <div>
+                      <Link
+                        href={`/scholars?dept=${s.department.id}`}
+                        className="hover:text-blue-600 dark:hover:text-sky-400 transition-colors inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300"
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        {getLocalizedName(s.department)}
+                      </Link>
+                    </div>
+                  )}
+                  {s.department?.faculty && (
+                    <div>
+                      <Link
+                        href={`/scholars?faculty=${s.department.faculty.id}`}
+                        className="hover:text-blue-600 dark:hover:text-sky-400 transition-colors"
+                      >
+                        {getLocalizedName(s.department.faculty)}
+                      </Link>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          )}
 
-          {/* Bottom Contact & Social Icon Links (Auto-detected Platform Icons) */}
-          {(() => {
-            const extraSocials = s.socialLinks || {};
-            const allLinks = [];
-            if (s.publicEmail) allLinks.push(s.publicEmail);
-            if (s.linkedinUrl || extraSocials.linkedin) allLinks.push(s.linkedinUrl || extraSocials.linkedin);
-            if (s.telegramUrl || extraSocials.telegram) allLinks.push(s.telegramUrl || extraSocials.telegram);
-            if (extraSocials.website) allLinks.push(extraSocials.website);
-            if (Array.isArray(extraSocials.custom)) {
-              extraSocials.custom.forEach((c) => {
-                if (c?.url) allLinks.push(c.url);
-              });
-            }
-            const uniqueLinks = Array.from(new Set(allLinks.filter(Boolean)));
-            if (uniqueLinks.length === 0) return null;
+            {/* Academic Profiles */}
+            {(s.orcidId || s.scopusId || s.googleScholarUrl || s.researchGateUrl) && (
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                {s.orcidId && (
+                  <a
+                    href={`https://orcid.org/${s.orcidId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-emerald-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-emerald-600" /> ORCID
+                  </a>
+                )}
+                {s.scopusId && (
+                  <a
+                    href={`https://www.scopus.com/authid/detail.uri?authorId=${s.scopusId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-orange-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-orange-500" /> Scopus
+                  </a>
+                )}
+                {s.googleScholarUrl && (
+                  <a
+                    href={s.googleScholarUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-blue-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-blue-600" /> Scholar
+                  </a>
+                )}
+                {s.researchGateUrl && (
+                  <a
+                    href={s.researchGateUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-teal-400 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-teal-600" /> ResearchGate
+                  </a>
+                )}
+              </div>
+            )}
 
-            return (
-              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-center gap-3">
-                {uniqueLinks.map((rawUrl, i) => {
+            {/* Hero Bio (Long-text safe with expand toggle) */}
+            {heroBio && (
+              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-2 text-left">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {L.bioTitle}
+                </h2>
+                <p
+                  className={`text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line ${
+                    !bioExpanded && isLongBio ? 'line-clamp-5' : ''
+                  }`}
+                >
+                  {heroBio}
+                </p>
+                {isLongBio && (
+                  <button
+                    type="button"
+                    onClick={() => setBioExpanded((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
+                  >
+                    {bioExpanded ? (
+                      <>
+                        {L.showLess} <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        {L.readMore} <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Research Interests (Many-tags safe with +N expand toggle) */}
+            {interests.length > 0 && (
+              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5 text-left">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-500" />
+                  {L.interestsTitle} ({interests.length})
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {visibleInterests.map((tag, idx) => {
+                    const localizedTag = INTEREST_TRANSLATIONS[tag]?.[locale] || tag;
+                    return (
+                      <Link
+                        key={idx}
+                        href={`/scholars?q=${encodeURIComponent(localizedTag)}`}
+                        className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-sky-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-700 border border-slate-200/80 dark:border-slate-700 rounded-lg text-xs font-medium transition-colors"
+                      >
+                        {localizedTag}
+                      </Link>
+                    );
+                  })}
+                  {hiddenInterestCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTagsExpanded((prev) => !prev)}
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 text-xs font-bold cursor-pointer"
+                    >
+                      {tagsExpanded ? L.showLess : `+${hiddenInterestCount} ${L.moreTags}`}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Languages (Compact pills) */}
+            {dossier.languages.length > 0 && (
+              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-2 text-left">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Languages className="w-3.5 h-3.5 text-indigo-500" />
+                  {L.languagesTitle}
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {dossier.languages.map((lang, idx) => (
+                    <span
+                      key={lang.id || idx}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs"
+                    >
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {lang.name}
+                      </span>
+                      {lang.level && (
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300">
+                          {lang.level}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Contact & Social Icon Links */}
+            {allSocialUrls.length > 0 && (
+              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2.5">
+                {allSocialUrls.map((rawUrl, i) => {
                   const meta = detectSocialPlatform(rawUrl);
                   return (
                     <a
@@ -596,353 +764,763 @@ export default function ScholarProfilePage() {
                       rel="noreferrer"
                       title={`${meta.label}: ${rawUrl}`}
                       aria-label={meta.label}
-                      className="w-10 h-10 rounded-full bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-white dark:border-slate-700 shadow-[0_4px_14px_rgba(15,41,74,0.08)] hover:scale-105 hover:-translate-y-0.5 flex items-center justify-center transition-all"
+                      className="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-800/85 border border-white dark:border-slate-700 shadow-sm hover:scale-105 hover:-translate-y-0.5 flex items-center justify-center transition-all"
                     >
                       <SocialLinkIcon url={rawUrl} className="w-4 h-4" />
                     </a>
                   );
                 })}
               </div>
-            );
-          })()}
-        </aside>
+            )}
+          </aside>
 
-        {/* RIGHT MAIN CONTENT */}
-        <main className="lg:col-span-8 space-y-6">
-          {/* Yearly Publication Dynamics + Quartiles + Publication Mix (Neumorphism Card) */}
-          {yearlyStats.length > 0 && (
-            <div className="bg-[#EEF2F7] dark:bg-slate-900 p-6 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-blue-600 dark:text-sky-400" />
-                  <h2 className="text-sm font-bold text-[#0F294A] dark:text-white">
-                    {L.analyticsTitle}
-                  </h2>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(['Q1', 'Q2', 'Q3', 'Q4'])
-                    .filter((q) => quartileStats[q] > 0)
-                    .map((q) => (
-                      <span
-                        key={q}
-                        className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md border bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800"
-                      >
-                        {q}: {quartileStats[q]}
-                      </span>
-                    ))}
-                </div>
-              </div>
-
-              <div className="flex items-end gap-3 h-28 pt-2 px-1">
-                {yearlyStats.map((y) => {
-                  const barHeight = Math.max(14, Math.round((y.count / maxYearCount) * 100));
+          {/* RIGHT MAIN CONTENT: 4 RICH ACADEMIC TABS */}
+          <main className="lg:col-span-8">
+            <div className="bg-[#EEF2F7] dark:bg-slate-900 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] overflow-hidden">
+              {/* Tabs Bar */}
+              <div className="flex border-b border-slate-200/90 dark:border-slate-800 overflow-x-auto bg-white/40 dark:bg-slate-950/30">
+                {[
+                  { id: 'overview', label: L.tabs.overview, icon: GraduationCap },
+                  { id: 'research', label: L.tabs.research, icon: FlaskConical },
+                  {
+                    id: 'publications',
+                    label: `${L.tabs.publications} (${(s.publications || []).length})`,
+                    icon: BookOpen,
+                  },
+                  {
+                    id: 'activities',
+                    label: `${L.tabs.activities}${totalActivitiesCount > 0 ? ` (${totalActivitiesCount})` : ''}`,
+                    icon: Award,
+                  },
+                ].map((tab) => {
+                  const Icon = tab.icon;
                   return (
-                    <div
-                      key={y.year}
-                      className="flex-1 flex flex-col items-center justify-end gap-1.5 h-full group"
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center gap-2 px-5 py-4 text-xs sm:text-sm font-bold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
+                        activeTab === tab.id
+                          ? 'border-[#0F294A] dark:border-sky-400 text-[#0F294A] dark:text-sky-400 bg-white/80 dark:bg-slate-900'
+                          : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
                     >
-                      <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                        {y.count}
-                      </span>
-                      <div className="w-full max-w-[36px] flex-1 flex items-end">
-                        <div
-                          title={`${y.year}: ${y.count} pubs, ${y.citations} citations`}
-                          className="w-full rounded-t-lg bg-gradient-to-t from-[#0F294A] to-blue-500 dark:from-sky-600 dark:to-sky-400 group-hover:opacity-90 transition-all"
-                          style={{ height: `${barHeight}%` }}
-                        />
-                      </div>
-                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {y.year}
-                      </span>
-                    </div>
+                      <Icon className="w-4 h-4" />
+                      <span>{tab.label}</span>
+                    </button>
                   );
                 })}
               </div>
 
-              {typeStatsEntries.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  {typeStatsEntries.map(([typeKey, count]) => (
-                    <span
-                      key={typeKey}
-                      className="font-mono text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700"
-                    >
-                      {typeKey.replace(/_/g, ' ')}: {count}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+              <div className="p-5 sm:p-7 space-y-7">
+                {/* 1. ASOSIY MA'LUMOTLAR (CV & OVERVIEW) */}
+                {activeTab === 'overview' && (
+                  <div className="space-y-7">
+                    {!hasOverviewData && (
+                      <div className="text-center py-14 text-sm text-slate-500 dark:text-slate-400">
+                        {L.emptyOverview}
+                      </div>
+                    )}
 
-          {/* 4 Interactive Tabs (Neumorphism Card) */}
-          <div className="bg-[#EEF2F7] dark:bg-slate-900 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] overflow-hidden">
-            <div className="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
-              {[
-                {
-                  id: 'publications',
-                  label: `${L.tabs.publications} (${s.publications.length})`,
-                  icon: BookOpen,
-                },
-                {
-                  id: 'grants',
-                  label: `${L.tabs.grants} (${s.grantProjects.length})`,
-                  icon: Briefcase,
-                },
-                {
-                  id: 'supervisions',
-                  label: `${L.tabs.supervisions} (${s.supervisions.length})`,
-                  icon: GraduationCap,
-                },
-              ].map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 px-5 py-4 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                      activeTab === tab.id
-                        ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400 bg-blue-50/50 dark:bg-sky-950/30'
-                        : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" /> {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+                    {/* Ta'limi */}
+                    {(dossier.education.length > 0 || s.educationUz || s.educationRu || s.educationEn) && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <GraduationCap className="w-5 h-5 text-blue-600 dark:text-sky-400" />
+                          <span>{L.sections.education}</span>
+                        </h3>
+                        {dossier.education.length > 0 ? (
+                          <div className="space-y-3">
+                            {dossier.education.map((ed, idx) => (
+                              <div
+                                key={ed.id || idx}
+                                className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-1"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                    {ed.degree ? `${ed.degree} — ` : ''}
+                                    {ed.institution}
+                                  </span>
+                                  {(ed.startYear || ed.endYear) && (
+                                    <span className="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+                                      {[ed.startYear, ed.endYear].filter(Boolean).join(' – ')}
+                                    </span>
+                                  )}
+                                </div>
+                                {ed.field && (
+                                  <p className="text-xs font-semibold text-blue-700 dark:text-sky-400">
+                                    {ed.field}
+                                  </p>
+                                )}
+                                {ed.description && (
+                                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    {ed.description}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                            {locale === 'ru'
+                              ? s.educationRu || s.educationUz
+                              : locale === 'en'
+                              ? s.educationEn || s.educationUz
+                              : s.educationUz}
+                          </div>
+                        )}
+                      </section>
+                    )}
 
-            <div className="p-6 sm:p-7">
-              {activeTab === 'publications' && (
-                <div className="space-y-5">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap gap-3 items-center justify-between">
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                        {L.approvedPubs}
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        <select
-                          value={pubYear}
-                          onChange={(e) => setPubYear(e.target.value)}
-                          className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200"
-                        >
-                          <option value="ALL">{L.allYears}</option>
-                          {years.map((y) => (
-                            <option key={y} value={String(y)}>
-                              {y}
-                            </option>
+                    {/* Lavozimlari */}
+                    {dossier.positions.length > 0 && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <Briefcase className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                          <span>{L.sections.positions}</span>
+                        </h3>
+                        <div className="space-y-3">
+                          {dossier.positions.map((pos, idx) => (
+                            <div
+                              key={pos.id || idx}
+                              className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-1"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                  {pos.role}
+                                </span>
+                                {(pos.startYear || pos.endYear) && (
+                                  <span className="font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                                    {[pos.startYear, pos.endYear || 'Hozirgacha'].filter(Boolean).join(' – ')}
+                                  </span>
+                                )}
+                              </div>
+                              {pos.organization && (
+                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                  {pos.organization}
+                                </p>
+                              )}
+                              {pos.description && (
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {pos.description}
+                                </p>
+                              )}
+                            </div>
                           ))}
-                        </select>
+                        </div>
+                      </section>
+                    )}
 
-                        <select
-                          value={pubQuartile}
-                          onChange={(e) => setPubQuartile(e.target.value)}
-                          className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200"
-                        >
-                          <option value="ALL">{L.allQuartiles}</option>
-                          <option value="Q1">Q1</option>
-                          <option value="Q2">Q2</option>
-                          <option value="Q3">Q3</option>
-                          <option value="Q4">Q4</option>
-                        </select>
+                    {/* Ilmiy tajribasi */}
+                    {dossier.researchExperience.length > 0 && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <FlaskConical className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                          <span>{L.sections.experience}</span>
+                        </h3>
+                        <div className="space-y-3">
+                          {dossier.researchExperience.map((exp, idx) => (
+                            <div
+                              key={exp.id || idx}
+                              className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-1"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                  {exp.role}
+                                </span>
+                                {exp.period && (
+                                  <span className="font-mono text-xs font-semibold text-slate-500">
+                                    {exp.period}
+                                  </span>
+                                )}
+                              </div>
+                              {exp.institution && (
+                                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                                  {exp.institution}
+                                </p>
+                              )}
+                              {exp.summary && (
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {exp.summary}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
 
-                        <select
+                    {/* Ilmiy jamoatchilik faoliyati */}
+                    {dossier.academicService.length > 0 && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <Users className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                          <span>{L.sections.service}</span>
+                        </h3>
+                        <div className="space-y-2.5">
+                          {dossier.academicService.map((srv, idx) => (
+                            <div
+                              key={srv.id || idx}
+                              className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-1"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                  {srv.role}
+                                </span>
+                                {srv.period && (
+                                  <span className="font-mono text-xs text-slate-500">{srv.period}</span>
+                                )}
+                              </div>
+                              {srv.organization && (
+                                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                                  {srv.organization}
+                                </p>
+                              )}
+                              {srv.description && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                  {srv.description}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Ilmiy tashriflar (rasm bilan) */}
+                    {dossier.academicVisits.length > 0 && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <Plane className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+                          <span>{L.sections.visits}</span>
+                        </h3>
+                        <div className="space-y-3.5">
+                          {dossier.academicVisits.map((v, idx) => (
+                            <div
+                              key={v.id || idx}
+                              className="p-4 sm:p-5 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-1.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                  {v.institution}
+                                </span>
+                                {v.date && (
+                                  <span className="inline-flex items-center gap-1 font-mono text-xs text-slate-500">
+                                    <Calendar className="w-3.5 h-3.5" /> {v.date}
+                                  </span>
+                                )}
+                              </div>
+                              {v.country && (
+                                <p className="text-xs font-semibold text-sky-700 dark:text-sky-400 inline-flex items-center gap-1">
+                                  <MapPin className="w-3.5 h-3.5" /> {v.country}
+                                </p>
+                              )}
+                              {v.purpose && (
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {v.purpose}
+                                </p>
+                              )}
+                              {renderImageGrid(v.images)}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </div>
+                )}
+
+                {/* 2. TADQIQOTLAR (RESEARCH & INTERNATIONAL COLLABORATION) */}
+                {activeTab === 'research' && (
+                  <div className="space-y-7">
+                    {!hasResearchData && (
+                      <div className="text-center py-14 text-sm text-slate-500 dark:text-slate-400">
+                        {L.emptyResearch}
+                      </div>
+                    )}
+
+                    {/* Umumiy ma'lumot + Rasmlar */}
+                    {(dossier.researchOverview.text || dossier.researchOverview.images.length > 0) && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <FlaskConical className="w-5 h-5 text-blue-600 dark:text-sky-400" />
+                          <span>{L.sections.researchOverview}</span>
+                        </h3>
+                        <div className="p-5 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-3">
+                          {dossier.researchOverview.text && (
+                            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                              {dossier.researchOverview.text}
+                            </p>
+                          )}
+                          {renderImageGrid(dossier.researchOverview.images)}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Xalqaro hamkorlik */}
+                    {dossier.internationalCollaborations.length > 0 && (
+                      <section className="space-y-3">
+                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
+                          <Globe className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                          <span>{L.sections.collaborations}</span>
+                        </h3>
+                        <div className="space-y-3.5">
+                          {dossier.internationalCollaborations.map((col, idx) => (
+                            <div
+                              key={col.id || idx}
+                              className="p-4 sm:p-5 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-1.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                  {col.institution}
+                                </span>
+                                {col.country && (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                                    {col.country}
+                                  </span>
+                                )}
+                              </div>
+                              {col.partnerName && (
+                                <p className="text-xs font-semibold text-blue-700 dark:text-sky-400">
+                                  Hamkor: {col.partnerName}
+                                  {col.period ? ` • ${col.period}` : ''}
+                                </p>
+                              )}
+                              {col.topic && (
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                  {col.topic}
+                                </p>
+                              )}
+                              {col.url && (
+                                <a
+                                  href={col.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline pt-1"
+                                >
+                                  Batafsil havola <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                              {renderImageGrid(col.images)}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+                  </div>
+                )}
+
+                {/* 3. NASHRLAR (SEARCH + 3 DROPDOWNS + DOI & BIBTEX COPY) */}
+                {activeTab === 'publications' && (
+                  <div className="space-y-5">
+                    {/* Search & Drop-down Filters */}
+                    <div className="space-y-3">
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={pubSearch}
+                          onChange={(e) => setPubSearch(e.target.value)}
+                          placeholder={L.pubSearchPh}
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <CustomSelect
+                          value={pubYear}
+                          onChange={setPubYear}
+                          options={yearOptions}
+                          placeholder={L.allYears}
+                        />
+                        <CustomSelect
                           value={pubType}
-                          onChange={(e) => setPubType(e.target.value)}
-                          className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200"
-                        >
-                          <option value="ALL">{L.allTypes}</option>
-                          <option value="SCOPUS">Scopus</option>
-                          <option value="WOS">Web of Science</option>
-                          <option value="OAK">OAK</option>
-                          <option value="MONOGRAPH">Monograph</option>
-                          <option value="PATENT">Patent</option>
-                        </select>
+                          onChange={setPubType}
+                          options={typeOptions}
+                          placeholder={L.allTypes}
+                        />
+                        <CustomSelect
+                          value={pubTopic}
+                          onChange={setPubTopic}
+                          options={topicOptions}
+                          placeholder={L.allTopics}
+                        />
                       </div>
                     </div>
 
-                    {/* Quick Search Input */}
-                    <div className="relative">
-                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={pubSearch}
-                        onChange={(e) => setPubSearch(e.target.value)}
-                        placeholder={L.searchPlaceholder}
-                        className="w-full pl-10 pr-9 py-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition-all"
-                      />
-                      {pubSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setPubSearch('')}
-                          aria-label="Clear search"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {filteredPubs.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500 dark:text-slate-400 text-sm">
-                      {L.noPubs}
-                    </div>
-                  ) : (
-                    <div className="space-y-3.5">
-                      {filteredPubs.map((pub) => {
-                        const paperCoAuthors = (pub.authors || [])
-                          .map((a) => a.scholar)
-                          .filter(
-                            (co) =>
-                              co &&
-                              co.id !== s.id &&
-                              co.user?.accountStatus === 'ACTIVE'
-                          );
-
-                        return (
+                    {/* Publications List */}
+                    {filteredPubs.length === 0 ? (
+                      <div className="text-center py-12 text-sm text-slate-500 dark:text-slate-400">
+                        {L.noPubs}
+                      </div>
+                    ) : (
+                      <div className="space-y-3.5">
+                        {filteredPubs.map((pub) => (
                           <div
                             key={pub.id}
-                            className="p-5 bg-slate-50/80 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-2.5 hover:border-blue-200 dark:hover:border-sky-700 transition-colors"
+                            className="p-5 rounded-2xl bg-white/90 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs hover:shadow-md transition-all space-y-3"
                           >
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded">
-                                {pub.type}
+                              <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-mono text-[11px] font-bold">
+                                {pub.type?.replace(/_/g, ' ')}
                               </span>
                               {pub.quartile && pub.quartile !== 'NONE' && (
-                                <span className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold rounded">
+                                <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono text-[11px] font-bold">
                                   {pub.quartile}
                                 </span>
                               )}
-                              <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                              <span className="font-mono text-xs font-bold text-slate-500">
                                 {pub.year}
                               </span>
-                              <div className="ml-auto flex flex-wrap items-center gap-2">
-                                {pub.citationsCount > 0 && (
-                                  <span className="font-mono text-xs font-semibold text-blue-700 dark:text-sky-400 tabular-nums">
-                                    {L.citationsCount}: {pub.citationsCount}
-                                  </span>
-                                )}
-                                {pub.doi && (
+                            </div>
+
+                            <Link
+                              href={`/publications/${pub.id}`}
+                              className="block font-bold text-sm sm:text-base text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-sky-400 leading-snug"
+                            >
+                              {cleanPubTitle(pub.title)}
+                            </Link>
+
+                            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                              <FileText className="w-3.5 h-3.5 shrink-0" />
+                              <span>{pub.journalOrPublisher}</span>
+                            </p>
+
+                            {/* 1-Click DOI, BibTeX & View Actions */}
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              {pub.doi && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCopyText(`https://doi.org/${pub.doi}`, 'DOI')
+                                    }
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                                  >
+                                    <Copy className="w-3.5 h-3.5" />
+                                    <span>{L.copyDoi}</span>
+                                  </button>
                                   <a
                                     href={`https://doi.org/${pub.doi}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    title={`DOI: ${pub.doi}`}
-                                    aria-label={`DOI: ${pub.doi}`}
-                                    className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-blue-600 dark:text-sky-400 flex items-center justify-center transition-colors"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-sky-300 text-xs font-mono font-semibold hover:underline"
                                   >
-                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    DOI <ExternalLink className="w-3 h-3" />
                                   </a>
-                                )}
-                              </div>
-                            </div>
+                                </>
+                              )}
 
-                            <h4 className="font-bold text-slate-900 dark:text-white text-base leading-snug">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyText(buildBibtex(pub, pureName), 'BibTeX')
+                                }
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-colors cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>{L.copyBibtex}</span>
+                              </button>
+
                               <Link
                                 href={`/publications/${pub.id}`}
-                                className="hover:text-blue-700 dark:hover:text-sky-400 transition-colors"
+                                className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0F294A] hover:bg-blue-900 text-white text-xs font-bold transition-colors"
                               >
-                                {pub.title}
+                                <span>{L.viewPub}</span>
+                                <ExternalLink className="w-3 h-3" />
                               </Link>
-                            </h4>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
-                            <p className="text-xs text-slate-600 dark:text-slate-400">
-                              {pub.journalOrPublisher}
-                            </p>
+                {/* 4. FAOLIYAT (LOYIHALAR, SAFARLAR, KONFERENSIYALAR, MUKOFOTLAR, LAVHALAR) */}
+                {activeTab === 'activities' && (
+                  <div className="space-y-5">
+                    {/* Sub-Filter Pills */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { key: 'ALL', count: totalActivitiesCount },
+                        { key: 'projects', count: allProjects.length },
+                        { key: 'trips', count: allTrips.length },
+                        { key: 'conferences', count: allConferences.length },
+                        { key: 'awards', count: allAwards.length },
+                        { key: 'gallery', count: allGallery.length },
+                        ...(allSupervisions.length > 0
+                          ? [{ key: 'supervisions', count: allSupervisions.length }]
+                          : []),
+                      ].map((f) => (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setActivityFilter(f.key)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                            activityFilter === f.key
+                              ? 'bg-[#0F294A] text-white shadow-xs'
+                              : 'bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-white'
+                          }`}
+                        >
+                          {L.activityFilters[f.key]} ({f.count})
+                        </button>
+                      ))}
+                    </div>
 
-                            {paperCoAuthors.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                {paperCoAuthors.map((co) => (
-                                  <Link
-                                    key={co.id}
-                                    href={`/scholars/${co.id}`}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-sky-400 hover:border-blue-300 transition-colors"
+                    {totalActivitiesCount === 0 ? (
+                      <div className="text-center py-12 text-sm text-slate-500 dark:text-slate-400">
+                        {L.emptyActivities}
+                      </div>
+                    ) : (
+                      <div className="space-y-6">
+                        {/* Loyihalar */}
+                        {(activityFilter === 'ALL' || activityFilter === 'projects') &&
+                          allProjects.length > 0 && (
+                            <section className="space-y-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <Layers className="w-4 h-4 text-blue-600" />
+                                {L.activityFilters.projects}
+                              </h4>
+                              <div className="space-y-3">
+                                {allProjects.map((pr, idx) => (
+                                  <div
+                                    key={pr.id || idx}
+                                    className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 space-y-1.5"
                                   >
-                                    {getPureFullName(co.fullName)}
-                                  </Link>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                        {pr.title}
+                                      </span>
+                                      {pr.period && (
+                                        <span className="font-mono text-xs text-blue-600 dark:text-sky-400 font-semibold">
+                                          {pr.period}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {(pr.funder || pr.role) && (
+                                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                                        {[pr.funder, pr.role].filter(Boolean).join(' • ')}
+                                      </p>
+                                    )}
+                                    {pr.description && (
+                                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                                        {pr.description}
+                                      </p>
+                                    )}
+                                    {renderImageGrid(pr.images)}
+                                  </div>
                                 ))}
                               </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+                            </section>
+                          )}
 
-              {activeTab === 'grants' && (
-                <div className="space-y-4">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {L.grantsTitle}
-                  </h3>
-                  {s.grantProjects.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500 dark:text-slate-400 text-sm">
-                      {L.noGrants}
-                    </div>
-                  ) : (
-                    <div className="space-y-3.5">
-                      {s.grantProjects.map((g) => (
-                        <div
-                          key={g.id}
-                          className="p-5 bg-slate-50/80 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-1"
-                        >
-                          <div className="text-xs font-semibold text-blue-600 dark:text-sky-400">
-                            {g.fundingSource} ({g.startYear} – {g.endYear || L.present})
-                          </div>
-                          <h4 className="font-bold text-slate-900 dark:text-white text-base">
-                            {g.title}
-                          </h4>
-                          <p className="text-xs text-slate-600 dark:text-slate-400">
-                            {L.role}: {g.role}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                        {/* Safarlar */}
+                        {(activityFilter === 'ALL' || activityFilter === 'trips') &&
+                          allTrips.length > 0 && (
+                            <section className="space-y-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <Plane className="w-4 h-4 text-sky-600" />
+                                {L.activityFilters.trips}
+                              </h4>
+                              <div className="space-y-3">
+                                {allTrips.map((tr, idx) => (
+                                  <div
+                                    key={tr.id || idx}
+                                    className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 space-y-1.5"
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                        {tr.title}
+                                      </span>
+                                      {tr.date && (
+                                        <span className="font-mono text-xs text-slate-500">
+                                          {tr.date}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {tr.location && (
+                                      <p className="text-xs font-semibold text-sky-600 dark:text-sky-400 inline-flex items-center gap-1">
+                                        <MapPin className="w-3.5 h-3.5" /> {tr.location}
+                                      </p>
+                                    )}
+                                    {tr.description && (
+                                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                                        {tr.description}
+                                      </p>
+                                    )}
+                                    {renderImageGrid(tr.images)}
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
 
-              {activeTab === 'supervisions' && (
-                <div className="space-y-4">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {L.supervisionsTitle}
-                  </h3>
-                  {s.supervisions.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500 dark:text-slate-400 text-sm">
-                      {L.noSupervisions}
-                    </div>
-                  ) : (
-                    <div className="space-y-3.5">
-                      {s.supervisions.map((sup) => (
-                        <div
-                          key={sup.id}
-                          className="p-5 bg-slate-50/80 dark:bg-slate-800/50 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-1"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-bold rounded">
-                              {sup.degreeType}
-                            </span>
-                            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                              {sup.year}
-                            </span>
-                          </div>
-                          <h4 className="font-bold text-slate-900 dark:text-white text-base">
-                            {L.student}: {sup.studentName}
-                          </h4>
-                          <p className="text-xs text-slate-600 dark:text-slate-400">
-                            {L.dissertation}: {sup.dissertationTitle}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                        {/* Konferensiyalar */}
+                        {(activityFilter === 'ALL' || activityFilter === 'conferences') &&
+                          allConferences.length > 0 && (
+                            <section className="space-y-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <Users className="w-4 h-4 text-indigo-600" />
+                                {L.activityFilters.conferences}
+                              </h4>
+                              <div className="space-y-3">
+                                {allConferences.map((cf, idx) => (
+                                  <div
+                                    key={cf.id || idx}
+                                    className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 space-y-1.5"
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                        {cf.title}
+                                      </span>
+                                      {cf.presentationType && (
+                                        <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                                          {cf.presentationType}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                      {[cf.location, cf.date].filter(Boolean).join(' • ')}
+                                    </p>
+                                    {cf.description && (
+                                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                                        {cf.description}
+                                      </p>
+                                    )}
+                                    {renderImageGrid(cf.images)}
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+
+                        {/* Mukofotlar */}
+                        {(activityFilter === 'ALL' || activityFilter === 'awards') &&
+                          allAwards.length > 0 && (
+                            <section className="space-y-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <Trophy className="w-4 h-4 text-amber-500" />
+                                {L.activityFilters.awards}
+                              </h4>
+                              <div className="space-y-3">
+                                {allAwards.map((aw, idx) => (
+                                  <div
+                                    key={aw.id || idx}
+                                    className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 space-y-1.5"
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-bold text-sm text-slate-900 dark:text-white">
+                                        {aw.title}
+                                      </span>
+                                      {aw.year && (
+                                        <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-mono text-xs font-bold">
+                                          {aw.year}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {aw.issuer && (
+                                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                        {aw.issuer}
+                                      </p>
+                                    )}
+                                    {aw.description && (
+                                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                                        {aw.description}
+                                      </p>
+                                    )}
+                                    {renderImageGrid(aw.images)}
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+
+                        {/* Lavhalar (Photo Gallery) */}
+                        {(activityFilter === 'ALL' || activityFilter === 'gallery') &&
+                          allGallery.length > 0 && (
+                            <section className="space-y-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <Camera className="w-4 h-4 text-rose-500" />
+                                {L.activityFilters.gallery}
+                              </h4>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                {allGallery.map((item, idx) => (
+                                  <button
+                                    key={item.id || idx}
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxImg({
+                                        url: item.url,
+                                        caption: [item.title, item.caption, item.date]
+                                          .filter(Boolean)
+                                          .join(' — '),
+                                      })
+                                    }
+                                    className="group relative rounded-2xl overflow-hidden border border-white dark:border-slate-700 shadow-xs aspect-[4/3] bg-slate-200 dark:bg-slate-800 cursor-pointer text-left"
+                                  >
+                                    <img
+                                      src={item.url}
+                                      alt={item.title || 'Lavha'}
+                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    />
+                                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-3 text-white">
+                                      {item.title && (
+                                        <p className="text-xs font-bold truncate">{item.title}</p>
+                                      )}
+                                      {item.date && (
+                                        <p className="text-[10px] text-white/75 font-mono">
+                                          {item.date}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+
+                        {/* Ilmiy rahbarlik */}
+                        {(activityFilter === 'ALL' || activityFilter === 'supervisions') &&
+                          allSupervisions.length > 0 && (
+                            <section className="space-y-3">
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                <GraduationCap className="w-4 h-4 text-purple-600" />
+                                {L.activityFilters.supervisions}
+                              </h4>
+                              <div className="space-y-3">
+                                {allSupervisions.map((sup) => (
+                                  <div
+                                    key={sup.id}
+                                    className="p-4 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 space-y-1"
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <span className="px-2 py-0.5 bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-bold rounded">
+                                        {sup.degreeType}
+                                      </span>
+                                      <span className="font-mono text-xs text-slate-500">
+                                        {sup.year}
+                                      </span>
+                                    </div>
+                                    <p className="font-bold text-sm text-slate-900 dark:text-white">
+                                      {sup.studentName}
+                                    </p>
+                                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                                      {sup.dissertationTitle}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

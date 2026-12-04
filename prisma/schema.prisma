@@ -80,6 +80,7 @@ model ScholarProfile {
   linkedinUrl        String?
   telegramUrl        String?
   researchGateUrl    String?
+  academicDossier    String?
   hIndex             Int                 @default(0)
   totalCitations     Int                 @default(0)
   tiuScore           Float               @default(0)

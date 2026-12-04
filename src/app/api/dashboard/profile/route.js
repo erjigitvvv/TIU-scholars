@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getActiveScholar } from '@/lib/auth';
 import { fetchOrcidWorks } from '@/lib/orcid';
 import { getScholarSocialLinks, saveScholarSocialLinks } from '@/lib/scholarLinks';
+import { parseAcademicDossier } from '@/lib/academicDossier';
 
 export async function GET() {
   try {
@@ -80,6 +81,7 @@ export async function GET() {
 
     return Response.json({
       profile: scholar,
+      academicDossier: parseAcademicDossier(scholar.academicDossier),
       accountEmail: active.accountEmail || '',
       faculties,
       socialLinks,
@@ -119,6 +121,7 @@ export async function PUT(request) {
       linkedinUrl,
       telegramUrl,
       researchGateUrl,
+      academicDossier,
       socialLinks,
       syncOrcid,
     } = body;
@@ -166,6 +169,14 @@ export async function PUT(request) {
         ...(resolvedLinkedin !== undefined ? { linkedinUrl: resolvedLinkedin } : {}),
         ...(resolvedTelegram !== undefined ? { telegramUrl: resolvedTelegram } : {}),
         ...(resolvedResearchGate !== undefined ? { researchGateUrl: resolvedResearchGate } : {}),
+        ...(academicDossier !== undefined
+          ? {
+              academicDossier:
+                typeof academicDossier === 'string'
+                  ? academicDossier
+                  : JSON.stringify(parseAcademicDossier(academicDossier)),
+            }
+          : {}),
       },
     });
 

@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { computeScoreBreakdown } from '@/lib/scoring';
 import { parseRawInterests } from '@/lib/interests';
 import { getScholarSocialLinks } from '@/lib/scholarLinks';
+import { parseAcademicDossier } from '@/lib/academicDossier';
 
 export async function GET(request, { params }) {
   try {
@@ -151,6 +152,7 @@ export async function GET(request, { params }) {
         quartileStats,
         typeStats,
         socialLinks: getScholarSocialLinks(scholar.id),
+        academicDossier: parseAcademicDossier(scholar.academicDossier),
       },
     });
   } catch (error) {

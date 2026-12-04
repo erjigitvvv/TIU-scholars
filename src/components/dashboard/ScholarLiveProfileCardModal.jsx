@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -965,6 +966,19 @@ export default function ScholarLiveProfileCardModal({
                       </div>
                     </div>
                   )}
+                </div>
+
+                {/* 9. FULL ACADEMIC PORTFOLIO LINK */}
+                <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800">
+                  <Link
+                    href="/dashboard/portfolio"
+                    onClick={() => onClose()}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#0F294A] to-[#1D4ED8] hover:opacity-95 text-white text-xs font-bold shadow-sm transition-all"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Akademik Portfolio (CV, Tadqiqot, Lavhalar)
+                    <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                  </Link>
                 </div>
               </>
             )}
