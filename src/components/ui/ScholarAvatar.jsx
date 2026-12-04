@@ -76,8 +76,14 @@ function getPaletteForName(rawName = '', fallbackIndex = 0) {
 }
 
 function getFontSizeClass(className = '') {
-  if (className.includes('w-24') || className.includes('w-28') || className.includes('w-32')) {
-    return 'text-2xl sm:text-3xl';
+  if (
+    className.includes('w-24') ||
+    className.includes('w-28') ||
+    className.includes('w-32') ||
+    className.includes('w-36') ||
+    className.includes('w-40')
+  ) {
+    return 'text-3xl sm:text-4xl';
   }
   if (className.includes('w-20')) {
     return 'text-xl';
@@ -137,7 +143,7 @@ export default function ScholarAvatar({
         src={photoUrl}
         alt={cleanName}
         onError={() => setImgError(true)}
-        className={`${resolvedClass} rounded-full object-cover object-center shrink-0 ${ringClass} ${hasDegreeRing ? 'ring-2 ring-white dark:ring-slate-900' : ''}`}
+        className={`${resolvedClass} rounded-full object-cover object-top shrink-0 ${ringClass} ${hasDegreeRing ? 'ring-2 ring-white dark:ring-slate-900' : ''}`}
       />
     ) : (
       <div

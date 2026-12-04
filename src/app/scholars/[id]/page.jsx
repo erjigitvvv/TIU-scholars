@@ -549,20 +549,27 @@ export default function ScholarProfilePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
           {/* LEFT STICKY ACADEMIC PROFILE CARD */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
-            {/* Larger Circular Avatar (w-32 h-32) + Clean White Border + Small Degree Badge Below */}
+            {/* Larger Circular Avatar (w-40 h-40) + Clean White Border + Compact Degree/Title */}
             <div className="flex flex-col items-center text-center space-y-3.5">
               <div className="flex flex-col items-center">
                 <ScholarAvatar
                   photoUrl={s.photoUrl}
                   fullName={pureName}
                   index={0}
-                  className="w-32 h-32 ring-4 ring-white dark:ring-slate-800 shadow-lg"
+                  className="w-40 h-40 ring-4 ring-white dark:ring-slate-800 shadow-lg"
                 />
-                {degreeLabel && (
-                  <div className="mt-2.5">
-                    <span className="inline-flex items-center justify-center font-mono text-xs font-bold px-3.5 py-0.5 rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-white dark:border-slate-700 shadow-2xs">
-                      {degreeLabel}
-                    </span>
+                {(degreeLabel || (s.academicTitle && s.academicTitle !== 'NONE')) && (
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                    {degreeLabel && (
+                      <span className="inline-flex items-center justify-center font-mono text-xs font-bold px-3 py-0.5 rounded-full bg-white/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
+                        {degreeLabel}
+                      </span>
+                    )}
+                    {s.academicTitle && s.academicTitle !== 'NONE' && (
+                      <span className="inline-flex items-center justify-center px-3 py-0.5 bg-[#0F294A] dark:bg-sky-900/60 text-white dark:text-sky-200 text-xs font-bold rounded-full capitalize">
+                        {s.academicTitle.toLowerCase().replace('_', ' ')}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -571,14 +578,6 @@ export default function ScholarProfilePage() {
                 <h1 className="text-2xl font-extrabold text-[#0F294A] dark:text-white leading-tight">
                   {pureName}
                 </h1>
-
-                {s.academicTitle && s.academicTitle !== 'NONE' && (
-                  <div>
-                    <span className="inline-block px-3 py-1 bg-[#0F294A] dark:bg-sky-900/60 text-white dark:text-sky-200 text-xs font-bold rounded-full capitalize">
-                      {s.academicTitle.toLowerCase().replace('_', ' ')}
-                    </span>
-                  </div>
-                )}
 
                 {positionText && (
                   <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 pt-0.5">
@@ -612,49 +611,83 @@ export default function ScholarProfilePage() {
               </div>
             </div>
 
-            {/* Academic Profiles */}
-            {(s.orcidId || s.scopusId || s.googleScholarUrl || s.researchGateUrl) && (
-              <div className="flex flex-wrap justify-center gap-2 pt-1">
-                {s.orcidId && (
-                  <a
-                    href={`https://orcid.org/${s.orcidId}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-emerald-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-emerald-600" /> ORCID
-                  </a>
-                )}
-                {s.scopusId && (
-                  <a
-                    href={`https://www.scopus.com/authid/detail.uri?authorId=${s.scopusId}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-orange-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-orange-500" /> Scopus
-                  </a>
-                )}
-                {s.googleScholarUrl && (
-                  <a
-                    href={s.googleScholarUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-blue-300 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-blue-600" /> Scholar
-                  </a>
-                )}
-                {s.researchGateUrl && (
-                  <a
-                    href={s.researchGateUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-slate-800/70 border border-white dark:border-slate-700 shadow-xs hover:border-teal-400 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-teal-600" /> ResearchGate
-                  </a>
-                )}
+            {/* Academic Profiles (ORCID, Google Scholar, Scopus, Web of Science, ResearchGate) */}
+            {(s.orcidId ||
+              s.googleScholarUrl ||
+              s.scopusId ||
+              extraSocials.wos ||
+              s.researchGateUrl ||
+              extraSocials.researchGate) && (
+              <div className="pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center">
+                  Ilmiy profillar
+                </h2>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {s.orcidId && (
+                    <a
+                      href={`https://orcid.org/${s.orcidId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:border-emerald-400 hover:text-emerald-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      ORCID
+                      <ExternalLink className="w-3 h-3 text-slate-400" />
+                    </a>
+                  )}
+                  {s.googleScholarUrl && (
+                    <a
+                      href={s.googleScholarUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:border-blue-400 hover:text-blue-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      Google Scholar
+                      <ExternalLink className="w-3 h-3 text-slate-400" />
+                    </a>
+                  )}
+                  {s.scopusId && (
+                    <a
+                      href={`https://www.scopus.com/authid/detail.uri?authorId=${s.scopusId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:border-orange-400 hover:text-orange-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-orange-500" />
+                      Scopus
+                      <ExternalLink className="w-3 h-3 text-slate-400" />
+                    </a>
+                  )}
+                  {extraSocials.wos && (
+                    <a
+                      href={
+                        extraSocials.wos.startsWith('http')
+                          ? extraSocials.wos
+                          : `https://www.webofscience.com/wos/author/record/${extraSocials.wos}`
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:border-purple-400 hover:text-purple-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-purple-500" />
+                      Web of Science
+                      <ExternalLink className="w-3 h-3 text-slate-400" />
+                    </a>
+                  )}
+                  {(s.researchGateUrl || extraSocials.researchGate) && (
+                    <a
+                      href={s.researchGateUrl || extraSocials.researchGate}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:border-teal-400 hover:text-teal-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-all"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-teal-500" />
+                      ResearchGate
+                      <ExternalLink className="w-3 h-3 text-slate-400" />
+                    </a>
+                  )}
+                </div>
               </div>
             )}
 
@@ -688,39 +721,6 @@ export default function ScholarProfilePage() {
                     )}
                   </button>
                 )}
-              </div>
-            )}
-
-            {/* Research Interests (Many-tags safe with +N expand toggle) */}
-            {interests.length > 0 && (
-              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 space-y-2.5 text-left">
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-                  {L.interestsTitle} ({interests.length})
-                </h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {visibleInterests.map((tag, idx) => {
-                    const localizedTag = INTEREST_TRANSLATIONS[tag]?.[locale] || tag;
-                    return (
-                      <Link
-                        key={idx}
-                        href={`/scholars?q=${encodeURIComponent(localizedTag)}`}
-                        className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-sky-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-700 border border-slate-200/80 dark:border-slate-700 rounded-lg text-xs font-medium transition-colors"
-                      >
-                        {localizedTag}
-                      </Link>
-                    );
-                  })}
-                  {hiddenInterestCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setTagsExpanded((prev) => !prev)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 text-xs font-bold cursor-pointer"
-                    >
-                      {tagsExpanded ? L.showLess : `+${hiddenInterestCount} ${L.moreTags}`}
-                    </button>
-                  )}
-                </div>
               </div>
             )}
 
