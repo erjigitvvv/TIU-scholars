@@ -333,71 +333,6 @@ export default function ScholarProfilePage() {
     return true;
   });
 
-  const bd = s.scoreBreakdown || {
-    scopusWos: { count: 0, points: 0 },
-    oak: { count: 0, points: 0 },
-    otherPubs: { count: 0, points: 0 },
-    citations: { count: 0, points: 0 },
-    grants: { count: 0, points: 0 },
-    supervisions: { count: 0, points: 0 },
-  };
-
-  const breakdownRows = [
-    {
-      key: 'scopusWos',
-      label: `${L.breakdown.scopusWos} (${bd.scopusWos.count})`,
-      points: bd.scopusWos.points,
-      hint: 'Scopus/WoS: 10 ball + Q1/Q2 bonusi: +5 ball',
-      barColor: 'bg-emerald-500',
-      dotColor: 'bg-emerald-500',
-    },
-    {
-      key: 'oak',
-      label: `${L.breakdown.oak} (${bd.oak.count})`,
-      points: bd.oak.points,
-      hint: 'OAK jurnallar: har bir maqola +5 ball',
-      barColor: 'bg-blue-500',
-      dotColor: 'bg-blue-500',
-    },
-    {
-      key: 'otherPubs',
-      label: `${L.breakdown.otherPubs} (${bd.otherPubs.count})`,
-      points: bd.otherPubs.points,
-      hint: 'Monografiya (+7), Patent/Darslik (+6), Konferensiya (+2)',
-      barColor: 'bg-cyan-500',
-      dotColor: 'bg-cyan-500',
-    },
-    {
-      key: 'citations',
-      label: `${L.breakdown.citations} (${bd.citations.count})`,
-      points: bd.citations.points,
-      hint: 'Har bir iqtibos × 0.2 ball',
-      barColor: 'bg-indigo-500',
-      dotColor: 'bg-indigo-500',
-    },
-    {
-      key: 'grants',
-      label: `${L.breakdown.grants} (${bd.grants.count})`,
-      points: bd.grants.points,
-      hint: 'Grant rahbari (PI): +10 ball, Ishtirokchi: +6 ball',
-      barColor: 'bg-amber-500',
-      dotColor: 'bg-amber-500',
-    },
-    {
-      key: 'supervisions',
-      label: `${L.breakdown.supervisions} (${bd.supervisions.count})`,
-      points: bd.supervisions.points,
-      hint: 'DSc rahbarlik: +10 ball, PhD rahbarlik: +6 ball',
-      barColor: 'bg-purple-500',
-      dotColor: 'bg-purple-500',
-    },
-  ];
-
-  const totalBreakdownPoints = Math.max(
-    1,
-    breakdownRows.reduce((sum, r) => sum + r.points, 0)
-  );
-
   const yearlyStats = s.yearlyStats || [];
   const maxYearCount = Math.max(1, ...yearlyStats.map((y) => y.count));
   const quartileStats = s.quartileStats || { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
@@ -674,107 +609,6 @@ export default function ScholarProfilePage() {
 
         {/* RIGHT MAIN CONTENT */}
         <main className="lg:col-span-8 space-y-6">
-          {/* 4 Clean Non-Redundant KPIs (Neumorphism Cards) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-[#0F294A] dark:bg-sky-950 p-5 rounded-2xl border border-[#1a3a63] dark:border-sky-800 shadow-[8px_8px_18px_rgba(15,41,74,0.28),-6px_-6px_14px_rgba(255,255,255,0.7)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.4)] text-white">
-              <div className="text-[11px] font-semibold text-blue-200 uppercase tracking-wider mb-1">
-                {L.tiuScore}
-              </div>
-              <div className="font-mono text-3xl font-extrabold tabular-nums">{s.tiuScore}</div>
-            </div>
-
-            <div className="bg-[#EEF2F7] dark:bg-slate-900 p-5 rounded-2xl border border-white/80 dark:border-slate-800/80 shadow-[6px_6px_14px_rgba(163,177,198,0.42),-6px_-6px_14px_rgba(255,255,255,0.88)] dark:shadow-[6px_6px_14px_rgba(0,0,0,0.5),-5px_-5px_12px_rgba(30,41,59,0.4)]">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                {L.hIndex}
-              </div>
-              <div className="font-mono text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-                {s.hIndex}
-              </div>
-            </div>
-
-            <div className="bg-[#EEF2F7] dark:bg-slate-900 p-5 rounded-2xl border border-white/80 dark:border-slate-800/80 shadow-[6px_6px_14px_rgba(163,177,198,0.42),-6px_-6px_14px_rgba(255,255,255,0.88)] dark:shadow-[6px_6px_14px_rgba(0,0,0,0.5),-5px_-5px_12px_rgba(30,41,59,0.4)]">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                {L.citations}
-              </div>
-              <div className="font-mono text-3xl font-extrabold text-indigo-700 dark:text-indigo-400 tabular-nums">
-                {s.totalCitations}
-              </div>
-            </div>
-
-            <div className="bg-[#EEF2F7] dark:bg-slate-900 p-5 rounded-2xl border border-white/80 dark:border-slate-800/80 shadow-[6px_6px_14px_rgba(163,177,198,0.42),-6px_-6px_14px_rgba(255,255,255,0.88)] dark:shadow-[6px_6px_14px_rgba(0,0,0,0.5),-5px_-5px_12px_rgba(30,41,59,0.4)]">
-              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
-                {L.publications}
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="font-mono text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                  {s.publications.length}
-                </span>
-                {s.scopusWosCount > 0 && (
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    ({s.scopusWosCount} {L.scopusSub})
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Unified Stacked Score Breakdown (Neumorphism Card) */}
-          <div className="bg-[#EEF2F7] dark:bg-slate-900 p-6 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-sky-950/60 text-blue-700 dark:text-sky-400 flex items-center justify-center">
-                  <BarChart3 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-[#0F294A] dark:text-white">
-                    {L.breakdownTitle}
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{L.breakdownSub}</p>
-                </div>
-              </div>
-              <span className="font-mono text-xs font-extrabold text-[#0F294A] dark:text-sky-300 bg-blue-50 dark:bg-sky-950/60 px-3 py-1.5 rounded-full tabular-nums">
-                {L.totalScore} {s.tiuScore}
-              </span>
-            </div>
-
-            <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
-              {breakdownRows.map((row) => {
-                if (row.points <= 0) return null;
-                const widthPct = (row.points / totalBreakdownPoints) * 100;
-                return (
-                  <div
-                    key={row.key}
-                    title={`${row.label}: +${row.points}`}
-                    className={`h-full ${row.barColor} transition-all`}
-                    style={{ width: `${widthPct}%` }}
-                  />
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {breakdownRows
-                .filter((row) => row.points > 0)
-                .map((row) => (
-                  <div
-                    key={row.key}
-                    title={row.hint}
-                    className="p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${row.dotColor}`} />
-                      <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
-                        {row.label}
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs font-extrabold text-slate-900 dark:text-white tabular-nums shrink-0">
-                      +{row.points}
-                    </span>
-                  </div>
-                ))}
-            </div>
-          </div>
-
           {/* Yearly Publication Dynamics + Quartiles + Publication Mix (Neumorphism Card) */}
           {yearlyStats.length > 0 && (
             <div className="bg-[#EEF2F7] dark:bg-slate-900 p-6 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-4">
@@ -858,11 +692,6 @@ export default function ScholarProfilePage() {
                   id: 'supervisions',
                   label: `${L.tabs.supervisions} (${s.supervisions.length})`,
                   icon: GraduationCap,
-                },
-                {
-                  id: 'coauthors',
-                  label: `${L.tabs.coauthors} (${s.coAuthors.length})`,
-                  icon: Users,
                 },
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -1105,51 +934,6 @@ export default function ScholarProfilePage() {
                             {L.dissertation}: {sup.dissertationTitle}
                           </p>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === 'coauthors' && (
-                <div className="space-y-4">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {L.coauthorsTitle}
-                  </h3>
-                  {s.coAuthors.length === 0 ? (
-                    <div className="text-center py-12 text-slate-500 dark:text-slate-400 text-sm">
-                      {L.noCoauthors}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {s.coAuthors.map((co, idx) => (
-                        <Link
-                          key={co.id}
-                          href={`/scholars/${co.id}`}
-                          className="p-4 bg-slate-50/80 dark:bg-slate-800/50 hover:bg-blue-50 dark:hover:bg-sky-950/40 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-300 dark:hover:border-sky-500/60 rounded-2xl transition-all flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <ScholarAvatar
-                              photoUrl={co.photoUrl}
-                              fullName={getPureFullName(co.fullName)}
-                              index={idx + 1}
-                              className="w-11 h-11 shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <div className="font-bold text-slate-900 dark:text-white text-sm truncate">
-                                {getPureFullName(co.fullName)}
-                              </div>
-                              <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                                {getLocalizedName(co.department)}
-                              </div>
-                            </div>
-                          </div>
-                          {co.sharedCount > 0 && (
-                            <span className="font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-700 dark:text-sky-400 shrink-0">
-                              {co.sharedCount} {L.sharedPubs}
-                            </span>
-                          )}
-                        </Link>
                       ))}
                     </div>
                   )}

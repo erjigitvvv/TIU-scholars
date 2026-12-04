@@ -284,39 +284,8 @@ export default async function DashboardOverview() {
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="neu-card-sm p-5 rounded-2xl">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">{t.approvedPubs}</span>
-            <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-          </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{approvedCount}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {pendingCount} {t.pendingReview}
-          </div>
-        </div>
-
-        <div className="neu-card-sm p-5 rounded-2xl">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">{t.hIndex}</span>
-            <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{scholar.hIndex}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {scholar.totalCitations} {t.citations}
-          </div>
-        </div>
-
-        <div className="neu-card-navy p-5 rounded-2xl text-white">
-          <div className="flex items-center justify-between text-blue-200 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">{t.tiuScore}</span>
-            <Award className="w-5 h-5 text-amber-400" />
-          </div>
-          <div className="text-3xl font-extrabold">{scholar.tiuScore.toFixed(1)}</div>
-          <div className="text-xs text-blue-200/90 mt-1">{t.weightedIndex}</div>
-        </div>
-
+      {/* Grants & Supervisions Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="neu-card-sm p-5 rounded-2xl">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider">{t.grants}</span>
