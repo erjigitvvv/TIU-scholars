@@ -516,7 +516,7 @@ export default function ScholarProfilePage() {
         </div>
       )}
 
-      <div className="w-full px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Top Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -546,7 +546,7 @@ export default function ScholarProfilePage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[330px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
           {/* LEFT STICKY ACADEMIC PROFILE CARD */}
           <aside className="lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
             {/* Circular Avatar (No badges underneath) */}
