@@ -13,6 +13,16 @@ function ensureStore() {
   }
 }
 
+export function getAllScholarSocialLinks() {
+  try {
+    ensureStore();
+    const raw = fs.readFileSync(FILE_PATH, 'utf-8');
+    return JSON.parse(raw || '{}');
+  } catch {
+    return {};
+  }
+}
+
 export function getScholarSocialLinks(scholarId) {
   try {
     ensureStore();

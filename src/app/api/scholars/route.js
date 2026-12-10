@@ -4,6 +4,7 @@ import {
   normalizeStr,
   getSearchableInterestStrings,
 } from '@/lib/interests';
+import { getAllScholarSocialLinks } from '@/lib/scholarLinks';
 
 function stripAcademicPrefix(name = '') {
   return name.replace(/^(Prof\.|Professor|Dr\.|Dots\.|Dotsent|PhD|DSc)\s+/gi, '').trim();
@@ -139,6 +140,7 @@ export async function GET(request) {
     ]);
 
     const rankMap = new Map(allRanked.map((item, idx) => [item.id, idx + 1]));
+    const allSocialLinks = getAllScholarSocialLinks();
 
     let scholars = rawScholars.map((s) => {
       const tags = parseRawInterests(s.researchInterests, s.department);
@@ -148,6 +150,7 @@ export async function GET(request) {
       const latestPubYear = years.length > 0 ? Math.max(...years) : null;
       return {
         ...s,
+        socialLinks: allSocialLinks[s.id] || {},
         universityRank: rankMap.get(s.id) || null,
         latestPubYear,
         _parsedTags: tags,

@@ -40,6 +40,7 @@ import { getDictionary } from '@/lib/i18n';
 import { INTEREST_TRANSLATIONS } from '@/lib/interests';
 import CustomSelect from '@/components/ui/CustomSelect';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
+import SocialLinkIcon, { detectSocialPlatform } from '@/components/ui/SocialLinkIcon';
 
 const PAGE_SIZE = 12;
 
@@ -922,12 +923,6 @@ export default function ScholarsDirectoryPage() {
         /* 3 ustun (desktop), 2 ustun (planshet), 1 ustun (telefon) */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {visibleScholars.map((scholar, idx) => {
-            const pubsList = scholar.publications || [];
-            const approvedPubsCount = pubsList.length;
-            const scopusWosCount = pubsList.filter(
-              (pa) => pa.publication?.type === 'SCOPUS' || pa.publication?.type === 'WOS'
-            ).length;
-            const hasVerifiedId = Boolean(scholar.orcidId || scholar.scopusId);
             const pureName = getPureFullName(scholar.fullName);
             const degreeLabel =
               scholar.academicDegree === 'DSC'
@@ -942,167 +937,218 @@ export default function ScholarsDirectoryPage() {
             const tags = allTags.slice(0, 2);
             const extraTagsCount = Math.max(0, allTags.length - 2);
             const localizedFacultyName = getLocalizedName(scholar.department?.faculty);
+            const extraSocials = scholar.socialLinks || {};
             const localizedPosition =
-              locale === 'ru'
+              (locale === 'ru'
                 ? scholar.positionRu || scholar.positionUz || scholar.positionEn
                 : locale === 'en'
                 ? scholar.positionEn || scholar.positionUz || scholar.positionRu
-                : scholar.positionUz || scholar.positionEn || scholar.positionRu;
+                : scholar.positionUz || scholar.positionEn || scholar.positionRu) ||
+              extraSocials.position ||
+              '';
+
+            // Ilmiy profillar (ORCID, Scopus, Web of Science, Google Scholar, ResearchGate)
+            const academicProfiles = [
+              scholar.orcidId
+                ? {
+                    id: 'orcid',
+                    label: 'ORCID',
+                    href: `https://orcid.org/${scholar.orcidId}`,
+                    dotClass: 'bg-emerald-500',
+                    hoverClass: 'hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300',
+                  }
+                : null,
+              scholar.scopusId
+                ? {
+                    id: 'scopus',
+                    label: 'Scopus',
+                    href: `https://www.scopus.com/authid/detail.uri?authorId=${scholar.scopusId}`,
+                    dotClass: 'bg-orange-500',
+                    hoverClass: 'hover:border-orange-400 hover:text-orange-700 dark:hover:text-orange-300',
+                  }
+                : null,
+              extraSocials.wos
+                ? {
+                    id: 'wos',
+                    label: 'Web of Science',
+                    href: extraSocials.wos.startsWith('http')
+                      ? extraSocials.wos
+                      : `https://www.webofscience.com/wos/author/record/${extraSocials.wos}`,
+                    dotClass: 'bg-purple-500',
+                    hoverClass: 'hover:border-purple-400 hover:text-purple-700 dark:hover:text-purple-300',
+                  }
+                : null,
+              scholar.googleScholarUrl
+                ? {
+                    id: 'scholar',
+                    label: 'Scholar',
+                    href: scholar.googleScholarUrl,
+                    dotClass: 'bg-blue-500',
+                    hoverClass: 'hover:border-blue-400 hover:text-blue-700 dark:hover:text-sky-300',
+                  }
+                : null,
+              scholar.researchGateUrl || extraSocials.researchGate
+                ? {
+                    id: 'rg',
+                    label: 'ResearchGate',
+                    href: scholar.researchGateUrl || extraSocials.researchGate,
+                    dotClass: 'bg-teal-500',
+                    hoverClass: 'hover:border-teal-400 hover:text-teal-700 dark:hover:text-teal-300',
+                  }
+                : null,
+            ].filter(Boolean);
+
+            // Aloqa va ijtimoiy tarmoq havolalari (LinkedIn, GitHub, Mail, Telegram, Website, custom)
+            const socialUrls = Array.from(
+              new Set(
+                [
+                  scholar.linkedinUrl || extraSocials.linkedin,
+                  extraSocials.github,
+                  scholar.publicEmail,
+                  scholar.telegramUrl || extraSocials.telegram,
+                  extraSocials.website,
+                  ...(Array.isArray(extraSocials.custom)
+                    ? extraSocials.custom.map((c) => c?.url)
+                    : []),
+                ].filter(Boolean)
+              )
+            );
 
             return (
-              <div key={scholar.id} className="h-full">
-                <Link
-                  href={`/scholars/${scholar.id}`}
-                  className="group h-full neu-card p-6 rounded-3xl hover:-translate-y-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-sky-400 dark:focus-visible:ring-offset-slate-950 focus-visible:-translate-y-[2px] transition-all duration-200 flex flex-col justify-between gap-5"
-                >
-                  <div className="space-y-4">
-                    {/* 1. Rasm yoki rangli monogramma + TIU Score */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="relative inline-flex shrink-0">
-                        <ScholarAvatar
-                          photoUrl={scholar.photoUrl}
-                          fullName={pureName}
-                          index={idx}
-                          className={`w-16 h-16 ${ringStyle} group-hover:scale-[1.03] transition-transform duration-200`}
-                        />
-                        {degreeLabel && (
-                          <span
-                            className={`absolute -bottom-1 -right-1 z-10 font-mono text-[10px] font-extrabold leading-none px-1.5 py-0.5 rounded-full border-2 shadow-xs tracking-tight ${
-                              AVATAR_CORNER_DEGREE_STYLES[scholar.academicDegree] ||
-                              'bg-slate-700 text-white border-white'
-                            }`}
-                          >
-                            {degreeLabel}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {scholar.universityRank && scholar.universityRank <= 3 && (
-                          <span
-                            className={`font-mono text-[11px] font-extrabold px-2 py-1 rounded-lg border ${
-                              scholar.universityRank === 1
-                                ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700'
-                                : scholar.universityRank === 2
-                                ? 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600'
-                                : 'bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-700'
-                            }`}
-                          >
-                            #{scholar.universityRank}
-                          </span>
-                        )}
-                        <div className="text-right bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-200/70 dark:border-slate-700">
-                          <div className="font-mono text-sm font-extrabold text-[#0F294A] dark:text-sky-300 tabular-nums">
-                            {Math.round(scholar.tiuScore || 0)}
-                          </div>
-                          <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                            {dict.home.tiuScore}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 2. F.I.Sh. (unvonsiz), Kattaroq rangli Daraja badge (DSc oltin / PhD ko'k) + Unvon va 1 qatorga kesilgan Kafedra */}
-                    <div className="space-y-2">
-                      <h3 className="font-extrabold text-slate-900 dark:text-white text-lg leading-snug group-hover:text-blue-600 dark:group-hover:text-sky-400 group-focus-visible:text-blue-600 dark:group-focus-visible:text-sky-400 transition-colors truncate">
-                        {pureName}
-                      </h3>
-
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
-                          {getLocalizedTitle(scholar.academicTitle)}
-                        </span>
-                        {localizedPosition && (
-                          <span className="px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-sky-950/50 text-blue-700 dark:text-sky-300 border border-blue-200/70 dark:border-sky-800/60 text-[11px] font-semibold truncate max-w-[160px]">
-                            {localizedPosition}
-                          </span>
-                        )}
-                        {hasVerifiedId && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-semibold">
-                            {scholar.orcidId ? "ORCID" : "Scopus"}
-                          </span>
-                        )}
-                      </div>
-
-                      {(localizedDeptName || localizedFacultyName) && (
-                        <p
-                          title={[localizedFacultyName, localizedDeptName].filter(Boolean).join(" ? ")}
-                          className="text-xs text-slate-500 dark:text-slate-400 truncate pt-0.5"
+              <div
+                key={scholar.id}
+                className="group h-full neu-card p-5 sm:p-6 rounded-3xl hover:-translate-y-[2px] transition-all duration-200 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-4">
+                  {/* 1. Avatar + F.I.Sh. + Lavozim + Unvon */}
+                  <div className="flex items-start gap-3.5">
+                    <Link
+                      href={`/scholars/${scholar.id}`}
+                      className="relative inline-flex shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-full"
+                    >
+                      <ScholarAvatar
+                        photoUrl={scholar.photoUrl}
+                        fullName={pureName}
+                        index={idx}
+                        className={`w-16 h-16 ${ringStyle} group-hover:scale-[1.03] transition-transform duration-200`}
+                      />
+                      {degreeLabel && (
+                        <span
+                          className={`absolute -bottom-1 -right-1 z-10 font-mono text-[10px] font-extrabold leading-none px-1.5 py-0.5 rounded-full border-2 shadow-xs tracking-tight ${
+                            AVATAR_CORNER_DEGREE_STYLES[scholar.academicDegree] ||
+                            'bg-slate-700 text-white border-white'
+                          }`}
                         >
-                          {[localizedFacultyName, localizedDeptName].filter(Boolean).join(" ? ")}
+                          {degreeLabel}
+                        </span>
+                      )}
+                    </Link>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Link
+                        href={`/scholars/${scholar.id}`}
+                        className="block font-extrabold text-slate-900 dark:text-white text-base sm:text-[17px] leading-snug hover:text-blue-600 dark:hover:text-sky-400 transition-colors line-clamp-2"
+                      >
+                        {pureName}
+                      </Link>
+
+                      {localizedPosition && (
+                        <p className="text-xs font-semibold text-blue-700 dark:text-sky-300 leading-snug line-clamp-2">
+                          {localizedPosition}
                         </p>
                       )}
-                    </div>
 
-                    {/* 3. 1–2 ta teg (Research interest) */}
-                    {tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {tags.map((tag, tIdx) => (
-                          <span
-                            key={tIdx}
-                            className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/80 text-[11px] font-medium truncate max-w-full"
-                          >
-                            {tag}
+                      {scholar.academicTitle && scholar.academicTitle !== 'NONE' && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
+                            {getLocalizedTitle(scholar.academicTitle)}
                           </span>
-                        ))}
-                        {extraTagsCount > 0 && (
-                          <span className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100/70 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/70 text-[11px] font-mono font-semibold">
-                            +{extraTagsCount}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  {/* 4. 3 ustunli Metrikalar (Balanced + Impact) va Yengil tugma */}
-                  <div className="space-y-3.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <div className="grid grid-cols-3 gap-2 py-2 px-2.5 bg-slate-50/90 dark:bg-slate-800/60 rounded-xl text-center">
-                      <div>
-                        <div className="text-[11px] text-slate-400 font-medium">
-                          {dict.home.hIndex}
-                        </div>
-                        <div className="font-mono text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
-                          {scholar.hIndex}
-                        </div>
-                      </div>
-                      <div className="border-l border-slate-200/80 dark:border-slate-700">
-                        <div className="text-[11px] text-slate-400 font-medium">
-                          {dict.home.publicationsCount}
-                        </div>
-                        <div className="font-mono text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
-                          {approvedPubsCount}
-                        </div>
-                      </div>
-                      <div className="border-l border-slate-200/80 dark:border-slate-700">
-                        <div className="text-[11px] text-slate-400 font-medium">
-                          {locale === 'ru' ? '??????' : locale === 'en' ? 'Citations' : 'Iqtibos'}
-                        </div>
-                        <div className="font-mono text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
-                          {scholar.totalCitations ?? 0}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs pt-0.5">
-                      <span className="font-mono inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                        {scopusWosCount > 0
-                          ? `Scopus/WoS: ${scopusWosCount}`
-                          : scholar.latestPubYear
-                          ? `${locale === 'ru' ? '????. ????.' : locale === 'en' ? 'Latest' : 'Oxirgi'}: ${scholar.latestPubYear}`
-                          : locale === 'ru'
-                          ? '???????'
-                          : locale === 'en'
-                          ? 'Active'
-                          : 'Faol'}
+                  {/* Fakultet va Kafedra */}
+                  {(localizedDeptName || localizedFacultyName) && (
+                    <p
+                      title={[localizedDeptName, localizedFacultyName].filter(Boolean).join(' · ')}
+                      className="text-xs text-slate-500 dark:text-slate-400 truncate flex items-center gap-1.5"
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate">
+                        {[localizedDeptName, localizedFacultyName].filter(Boolean).join(' · ')}
                       </span>
+                    </p>
+                  )}
 
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 group-hover:border-blue-500 group-hover:text-blue-600 dark:group-hover:border-sky-400 dark:group-hover:text-sky-300 group-hover:bg-blue-50/50 dark:group-hover:bg-sky-950/30 transition-all">
-                        <span>{t.viewProfile}</span>
-                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                      </span>
+                  {/* 2. Ilmiy profillar (ORCID, Scopus, Web of Science, Scholar, ResearchGate) */}
+                  {academicProfiles.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {academicProfiles.map((prof) => (
+                        <a
+                          key={prof.id}
+                          href={prof.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition-all ${prof.hoverClass}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${prof.dotClass}`} />
+                          <span>{prof.label}</span>
+                          <ExternalLink className="w-2.5 h-2.5 text-slate-400" />
+                        </a>
+                      ))}
                     </div>
+                  )}
+
+                  {/* 3. Qisqa ilmiy yo'nalish teglari (1–2 ta) */}
+                  {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {tags.map((tag, tIdx) => (
+                        <span
+                          key={tIdx}
+                          className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/80 text-[11px] font-medium truncate max-w-full"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                      {extraTagsCount > 0 && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100/70 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/70 text-[11px] font-mono font-semibold">
+                          +{extraTagsCount}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Pastki qator: LinkedIn, GitHub, Mail va boshqalar + Profilni ko'rish */}
+                <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    {socialUrls.slice(0, 5).map((rawUrl, i) => {
+                      const meta = detectSocialPlatform(rawUrl);
+                      return (
+                        <a
+                          key={`${meta.id}-${i}`}
+                          href={meta.href}
+                          target={meta.id === 'email' ? undefined : '_blank'}
+                          rel="noreferrer"
+                          title={`${meta.label}: ${rawUrl}`}
+                          aria-label={meta.label}
+                          className="w-8 h-8 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 shadow-2xs hover:scale-105 hover:border-blue-400 dark:hover:border-sky-400 flex items-center justify-center transition-all"
+                        >
+                          <SocialLinkIcon url={rawUrl} className="w-3.5 h-3.5" />
+                        </a>
+                      );
+                    })}
                   </div>
-                </Link>
+
+                  <Link
+                    href={`/scholars/${scholar.id}`}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-blue-500 hover:text-blue-600 dark:hover:border-sky-400 dark:hover:text-sky-300 hover:bg-blue-50/50 dark:hover:bg-sky-950/30 transition-all"
+                  >
+                    <span>{t.viewProfile}</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </Link>
+                </div>
               </div>
             );
           })}

@@ -23,6 +23,12 @@ import {
   RefreshCw,
   FileText,
   Camera,
+  Star,
+  Cpu,
+  X,
+  User,
+  BookMarked,
+  Newspaper,
 } from 'lucide-react';
 import { createEmptyDossier, parseAcademicDossier } from '@/lib/academicDossier';
 import CustomSelect from '@/components/ui/CustomSelect';
@@ -162,6 +168,8 @@ export default function ScholarPortfolioPage() {
   const [dossier, setDossier] = useState(createEmptyDossier());
   const [activeTab, setActiveTab] = useState('bio'); // bio | cv | research | activities
   const [bioLang, setBioLang] = useState('uz');
+  const [newInterest, setNewInterest] = useState('');
+  const [newSkill, setNewSkill] = useState('');
   const [activitySubTab, setActivitySubTab] = useState('projects'); // projects | trips | conferences | awards | gallery
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const galleryInputRef = useRef(null);
@@ -227,6 +235,29 @@ export default function ScholarPortfolioPage() {
     setDossier((prev) => ({
       ...prev,
       [key]: (prev[key] || []).filter((item) => item.id !== id),
+    }));
+  };
+
+  // Multi-tag string list helpers (researchInterests, skills)
+  const addStringTags = (key, rawText) => {
+    const parts = String(rawText || '')
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!parts.length) return;
+    setDossier((prev) => {
+      const existing = Array.isArray(prev[key]) ? prev[key] : [];
+      const existingLower = new Set(existing.map((s) => s.toLowerCase()));
+      const uniqueNew = parts.filter((p) => !existingLower.has(p.toLowerCase()));
+      if (!uniqueNew.length) return prev;
+      return { ...prev, [key]: [...existing, ...uniqueNew] };
+    });
+  };
+
+  const removeStringTag = (key, index) => {
+    setDossier((prev) => ({
+      ...prev,
+      [key]: (prev[key] || []).filter((_, i) => i !== index),
     }));
   };
 
@@ -298,9 +329,10 @@ export default function ScholarPortfolioPage() {
   }
 
   const tabs = [
-    { id: 'bio', label: 'Olim haqida & Tillar', icon: FileText },
-    { id: 'cv', label: 'Asosiy ma’lumotlar (CV)', icon: GraduationCap },
+    { id: 'bio', label: 'Asosiy & Biografiya', icon: FileText },
+    { id: 'cv', label: 'Ta’lim, Lavozim & Ko‘nikma', icon: GraduationCap },
     { id: 'research', label: 'Tadqiqotlar & Hamkorlik', icon: FlaskConical },
+    { id: 'teaching', label: 'O‘qitish, Yangilik & CV', icon: BookMarked },
     { id: 'activities', label: 'Faoliyat & Lavhalar', icon: Award },
   ];
 
@@ -378,44 +410,175 @@ export default function ScholarPortfolioPage() {
         })}
       </div>
 
-      {/* TAB 1: OLIM HAQIDA & TILLAR */}
+      {/* TAB 1: ASOSIY MA'LUMOTLAR, BIOGRAFIYA & TILLAR */}
       {activeTab === 'bio' && (
         <div className="space-y-5">
-          {/* Hero Bio (3 languages) */}
-          <div className="neu-card p-6 rounded-3xl space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Language Switcher for Bio fields */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Matnli bo‘limlar uchun tilni tanlang (O‘zbekcha / Русский / English):
+            </p>
+            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1">
+              {[
+                { id: 'uz', label: 'O‘zbekcha' },
+                { id: 'ru', label: 'Русский' },
+                { id: 'en', label: 'English' },
+              ].map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => setBioLang(l.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    bioLang === l.id
+                      ? 'bg-white dark:bg-slate-700 text-[#0F294A] dark:text-white shadow-xs'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                  }`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 1. O'zi haqida (1-tab: Asosiy ma'lumotlar) */}
+          <div className="neu-card p-6 rounded-3xl space-y-3">
+            <div className="flex items-center gap-2">
+              <User className="w-5 h-5 text-blue-600" />
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Olim haqida asosiy tavsif (Hero Bio)
+                  O‘zi haqida (1-tab: Asosiy ma’lumotlar)
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Ommaviy profil tepasida ko‘rinadigan qisqa yoki kengaytirilgan akademik tanishtiruv.
+                  Asosiy ma’lumotlar bo‘limining boshida chiqadigan o‘zingiz haqingizdagi qisqa tanishtiruv.
                 </p>
               </div>
-              <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1">
-                {[
-                  { id: 'uz', label: 'O‘zbekcha' },
-                  { id: 'ru', label: 'Русский' },
-                  { id: 'en', label: 'English' },
-                ].map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => setBioLang(l.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      bioLang === l.id
-                        ? 'bg-white dark:bg-slate-700 text-[#0F294A] dark:text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-                    }`}
+            </div>
+            <textarea
+              rows={4}
+              value={dossier.aboutSelf?.[bioLang] || ''}
+              onChange={(e) =>
+                setDossier((prev) => ({
+                  ...prev,
+                  aboutSelf: { ...prev.aboutSelf, [bioLang]: e.target.value },
+                }))
+              }
+              placeholder={
+                bioLang === 'uz'
+                  ? 'O‘zingiz, ilmiy yo‘nalishingiz va asosiy faoliyatingiz haqida qisqacha yozing...'
+                  : bioLang === 'ru'
+                  ? 'Кратко расскажите о себе и своей научной деятельности...'
+                  : 'Write a short introduction about yourself and your academic focus...'
+              }
+              className={inputCls}
+            />
+          </div>
+
+          {/* 2. Tadqiqot qiziqishlari (1-tab: Asosiy ma'lumotlar) */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-indigo-600" />
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Tadqiqot qiziqishlari ({(dossier.researchInterests || []).length})
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Bir nechta qiziqishni vergul bilan ajratib yozishingiz va Enter bosishingiz mumkin.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newInterest}
+                onChange={(e) => setNewInterest(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addStringTags('researchInterests', newInterest);
+                    setNewInterest('');
+                  }
+                }}
+                placeholder="Masalan: Sun’iy intellekt, Matematik modellashtirish, Raqamli iqtisodiyot..."
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  addStringTags('researchInterests', newInterest);
+                  setNewInterest('');
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Qo‘shish
+              </button>
+            </div>
+            {(dossier.researchInterests || []).length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {dossier.researchInterests.map((tag, idx) => (
+                  <span
+                    key={`${tag}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-sky-950/50 text-blue-800 dark:text-sky-200 border border-blue-200/70 dark:border-sky-800/60 text-xs font-semibold"
                   >
-                    {l.label}
-                  </button>
+                    <span>{tag}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeStringTag('researchInterests', idx)}
+                      className="text-blue-500 hover:text-red-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
                 ))}
               </div>
+            )}
+          </div>
+
+          {/* 3. Ilmiy biografiya (2-tab: Olim haqida) */}
+          <div className="neu-card p-6 rounded-3xl space-y-3">
+            <div className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-emerald-600" />
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Ilmiy biografiya (2-tab: Olim haqida)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ilmiy yo‘lingiz, erishgan natijalaringiz va tadqiqot maktabingiz haqida batafsil biografiya.
+                </p>
+              </div>
+            </div>
+            <textarea
+              rows={6}
+              value={dossier.scientificBio?.[bioLang] || ''}
+              onChange={(e) =>
+                setDossier((prev) => ({
+                  ...prev,
+                  scientificBio: { ...prev.scientificBio, [bioLang]: e.target.value },
+                }))
+              }
+              placeholder={
+                bioLang === 'uz'
+                  ? 'Batafsil ilmiy biografiyangizni kiriting...'
+                  : bioLang === 'ru'
+                  ? 'Подробная научная биография...'
+                  : 'Detailed scientific biography...'
+              }
+              className={inputCls}
+            />
+          </div>
+
+          {/* 4. Chap karta qisqa tavsifi (Hero Bio) */}
+          <div className="neu-card p-6 rounded-3xl space-y-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Profil kartasi qisqa tavsifi (Hero Bio)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Ommaviy profil chap kartasida ko‘rinadigan qisqa akademik tanishtiruv.
+              </p>
             </div>
 
             <textarea
-              rows={5}
+              rows={4}
               value={dossier.heroBio?.[bioLang] || ''}
               onChange={(e) =>
                 setDossier((prev) => ({
@@ -425,10 +588,10 @@ export default function ScholarPortfolioPage() {
               }
               placeholder={
                 bioLang === 'uz'
-                  ? 'Masalan: Toshkent xalqaro universiteti dotsenti, Aniq fanlar va raqamli texnologiyalar kafedrasi mudiri. Fizika-matematika fanlari doktori (DSc, O‘zbekiston Fanlar akademiyasi)...'
+                  ? 'Masalan: Toshkent xalqaro universiteti dotsenti, Aniq fanlar va raqamli texnologiyalar kafedrasi mudiri...'
                   : bioLang === 'ru'
-                  ? 'Академическое описание учёного на русском языке...'
-                  : 'Academic biography and credentials in English...'
+                  ? 'Краткое академическое описание учёного...'
+                  : 'Short academic introduction for the profile sidebar...'
               }
               className={inputCls}
             />
@@ -676,7 +839,22 @@ export default function ScholarPortfolioPage() {
                   placeholder="Vazifa va yutuqlar..."
                   className={inputCls}
                 />
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => updateItem('positions', pos.id, 'isHighlight', !pos.isHighlight)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      pos.isHighlight
+                        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                        : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-amber-300'
+                    }`}
+                  >
+                    <Star className={`w-3.5 h-3.5 ${pos.isHighlight ? 'fill-current' : ''}`} />
+                    {pos.isHighlight
+                      ? 'Highlight (Asosiy tabda ko‘rinadi)'
+                      : 'Highlight sifatida belgilash'}
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => removeItem('positions', pos.id)}
@@ -687,6 +865,70 @@ export default function ScholarPortfolioPage() {
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* 2.5 Ko'nikmalar (ko'plab ko'nikmalar) */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-5 h-5 text-violet-600" />
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Ko‘nikmalar ({(dossier.skills || []).length})
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ko‘plab texnik, metodologik va akademik ko‘nikmalarni vergul bilan ajratib tez qo‘shing.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newSkill}
+                onChange={(e) => setNewSkill(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addStringTags('skills', newSkill);
+                    setNewSkill('');
+                  }
+                }}
+                placeholder="Masalan: Python, MATLAB, LaTeX, SPSS, Machine Learning, Statistik tahlil..."
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  addStringTags('skills', newSkill);
+                  setNewSkill('');
+                }}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Qo‘shish
+              </button>
+            </div>
+            {(dossier.skills || []).length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {dossier.skills.map((skill, idx) => (
+                  <span
+                    key={`${skill}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-50 dark:bg-violet-950/50 text-violet-800 dark:text-violet-200 border border-violet-200/70 dark:border-violet-800/60 text-xs font-semibold"
+                  >
+                    <span>{skill}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeStringTag('skills', idx)}
+                      className="text-violet-500 hover:text-red-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic">
+                Hozircha ko‘nikmalar qo‘shilmagan. Yuqoridagi maydonga yozib Enter bosing.
+              </p>
+            )}
           </div>
 
           {/* 3. Ilmiy tajriba */}
@@ -958,6 +1200,87 @@ export default function ScholarPortfolioPage() {
             />
           </div>
 
+          {/* Research Directions */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-indigo-600" /> Joriy tadqiqot yo‘nalishlari ({(dossier.researchDirections || []).length})
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Har bir asosiy yo‘nalish uchun sarlavha, tavsif, formula (ixtiyoriy) va kalit so‘zlar kiriting.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  addItem('researchDirections', { title: '', summary: '', formula: '', tags: '' })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold hover:bg-blue-100 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Yo‘nalish qo‘shish
+              </button>
+            </div>
+            {(dossier.researchDirections || []).map((dir) => (
+              <div
+                key={dir.id}
+                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 space-y-3"
+              >
+                <div>
+                  <label className={labelCls}>Yo‘nalish nomi</label>
+                  <input
+                    type="text"
+                    value={dir.title || ''}
+                    onChange={(e) => updateItem('researchDirections', dir.id, 'title', e.target.value)}
+                    placeholder="Masalan: Optimal quadrature and cubature formulas"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Tavsif</label>
+                  <textarea
+                    rows={3}
+                    value={dir.summary || ''}
+                    onChange={(e) => updateItem('researchDirections', dir.id, 'summary', e.target.value)}
+                    placeholder="Ushbu yo‘nalishdagi asosiy tadqiqot masalalari..."
+                    className={inputCls}
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={labelCls}>Formula / Model (ixtiyoriy)</label>
+                    <input
+                      type="text"
+                      value={dir.formula || ''}
+                      onChange={(e) => updateItem('researchDirections', dir.id, 'formula', e.target.value)}
+                      placeholder="Masalan: I(f) = ∫ p(x)f(x)dx ≈ ∑ C_k f(x_k)"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Kalit so‘zlar (vergul bilan)</label>
+                    <input
+                      type="text"
+                      value={Array.isArray(dir.tags) ? dir.tags.join(', ') : dir.tags || ''}
+                      onChange={(e) => updateItem('researchDirections', dir.id, 'tags', e.target.value)}
+                      placeholder="quadrature, Hilbert spaces, splines"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => removeItem('researchDirections', dir.id)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> O‘chirish
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {/* International Collaborations */}
           <div className="neu-card p-6 rounded-3xl space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -1074,6 +1397,255 @@ export default function ScholarPortfolioPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: O'QITISH, YANGILIKLAR, HIGHLIGHTLAR & CV */}
+      {activeTab === 'teaching' && (
+        <div className="space-y-5">
+          {/* 1. O'qitadigan fanlar (Teaching) */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <BookMarked className="w-5 h-5 text-blue-600" /> O‘qitadigan kurslar ({(dossier.teaching || []).length})
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  addItem('teaching', {
+                    title: '',
+                    code: '',
+                    level: 'Bakalavriat',
+                    period: '2026–2027',
+                    syllabus: '',
+                    textbooks: '',
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold hover:bg-blue-100 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Kurs qo‘shish
+              </button>
+            </div>
+            {(dossier.teaching || []).map((course) => (
+              <div
+                key={course.id}
+                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 space-y-3"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={labelCls}>Kurs kodi</label>
+                    <input
+                      type="text"
+                      value={course.code || ''}
+                      onChange={(e) => updateItem('teaching', course.id, 'code', e.target.value)}
+                      placeholder="Math201"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Bosqich</label>
+                    <input
+                      type="text"
+                      value={course.level || ''}
+                      onChange={(e) => updateItem('teaching', course.id, 'level', e.target.value)}
+                      placeholder="Bakalavriat / Magistratura / PhD"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>O‘quv yili / Semestr</label>
+                    <input
+                      type="text"
+                      value={course.period || ''}
+                      onChange={(e) => updateItem('teaching', course.id, 'period', e.target.value)}
+                      placeholder="2026–2027"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>Fan nomi</label>
+                  <input
+                    type="text"
+                    value={course.title || ''}
+                    onChange={(e) => updateItem('teaching', course.id, 'title', e.target.value)}
+                    placeholder="Masalan: Linear Algebra and Differential Equations"
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Syllabus / Asosiy mavzular</label>
+                  <textarea
+                    rows={2}
+                    value={course.syllabus || ''}
+                    onChange={(e) => updateItem('teaching', course.id, 'syllabus', e.target.value)}
+                    placeholder="Asosiy mavzular va laboratoriya mashg‘ulotlari..."
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Tavsiya etilgan darsliklar</label>
+                  <textarea
+                    rows={2}
+                    value={course.textbooks || ''}
+                    onChange={(e) => updateItem('teaching', course.id, 'textbooks', e.target.value)}
+                    placeholder="Muallif, kitob nomi, nashriyot, yil..."
+                    className={inputCls}
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => removeItem('teaching', course.id)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> O‘chirish
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 2. So'nggi yangiliklar (News) */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Newspaper className="w-5 h-5 text-sky-600" /> Shaxsiy ilmiy yangiliklar ({(dossier.news || []).length})
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  addItem('news', { date: '', category: 'Publication', summary: '', url: '' })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold hover:bg-blue-100 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Yangilik qo‘shish
+              </button>
+            </div>
+            {(dossier.news || []).map((nw) => (
+              <div
+                key={nw.id}
+                className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 space-y-3"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={labelCls}>Sana</label>
+                    <input
+                      type="text"
+                      value={nw.date || ''}
+                      onChange={(e) => updateItem('news', nw.id, 'date', e.target.value)}
+                      placeholder="2026-yil, Dekabr"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Kategoriya</label>
+                    <input
+                      type="text"
+                      value={nw.category || ''}
+                      onChange={(e) => updateItem('news', nw.id, 'category', e.target.value)}
+                      placeholder="Nashr / Tashrif / Tayinlov / Grant"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Havola (ixtiyoriy)</label>
+                    <input
+                      type="url"
+                      value={nw.url || ''}
+                      onChange={(e) => updateItem('news', nw.id, 'url', e.target.value)}
+                      placeholder="https://..."
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                <textarea
+                  rows={2}
+                  value={nw.summary || ''}
+                  onChange={(e) => updateItem('news', nw.id, 'summary', e.target.value)}
+                  placeholder="Yangilik matni..."
+                  className={inputCls}
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => removeItem('news', nw.id)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-700 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> O‘chirish
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 3. Asosiy yutuqlar (Highlights) */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Star className="w-5 h-5 text-amber-500" /> Muhim yutuqlar — Highlights ({(dossier.highlights || []).length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => addItem('highlights', { year: '', text: '' })}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Yutuq qo‘shish
+              </button>
+            </div>
+            {(dossier.highlights || []).map((hl) => (
+              <div
+                key={hl.id}
+                className="grid grid-cols-1 sm:grid-cols-[120px_1fr_auto] gap-3 items-center p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70"
+              >
+                <input
+                  type="text"
+                  value={hl.year || ''}
+                  onChange={(e) => updateItem('highlights', hl.id, 'year', e.target.value)}
+                  placeholder="2026"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={hl.text || ''}
+                  onChange={(e) => updateItem('highlights', hl.id, 'text', e.target.value)}
+                  placeholder="Masalan: KAIST va University of Pisa universitetlarida ilmiy stajirovka..."
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeItem('highlights', hl.id)}
+                  className="p-2 text-red-500 hover:text-red-700 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* 4. Ilmiy rahbarlik taklifi va CV PDF */}
+          <div className="neu-card p-6 rounded-3xl space-y-4">
+            <div>
+              <label className={labelCls}>Ilmiy rahbarlik imkoniyatlari (PhD / Magistrantlar uchun e’lon)</label>
+              <textarea
+                rows={3}
+                value={dossier.supervisionNote || ''}
+                onChange={(e) => setDossier((prev) => ({ ...prev, supervisionNote: e.target.value }))}
+                placeholder="Masalan: Hisoblash matematikasi va sun’iy intellekt yo‘nalishida PhD va magistrlik dissertatsiyalari uchun talabalarni qabul qilaman..."
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>CV (PDF) havolasi (ixtiyoriy)</label>
+              <input
+                type="url"
+                value={dossier.cvPdfUrl || ''}
+                onChange={(e) => setDossier((prev) => ({ ...prev, cvPdfUrl: e.target.value }))}
+                placeholder="https://... (yoki veb-CV avtomatik chop etiladi)"
+                className={inputCls}
+              />
+            </div>
           </div>
         </div>
       )}
