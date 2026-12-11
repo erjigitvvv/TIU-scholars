@@ -1,17 +1,75 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Shield, Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
+import { Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react';
+
+const LABELS = {
+  uz: {
+    title: 'TIU Scholars tizimiga kirish',
+    subtitle: 'Ilmiy salohiyat va olimlar portali',
+    emailLabel: 'Elektron pochta',
+    emailPlaceholder: 'ism@tiu.uz',
+    passwordLabel: 'Parol',
+    passwordPlaceholder: 'Parolingizni kiriting',
+    submit: 'Kirish',
+    submitting: 'Kirilmoqda...',
+    loginError: 'Kirishda xatolik yuz berdi',
+    noAccount: 'Hisobingiz yo‘qmi?',
+    register: 'Olim sifatida ro‘yxatdan o‘tish',
+  },
+  ru: {
+    title: 'Вход в TIU Scholars',
+    subtitle: 'Портал научного потенциала и учёных',
+    emailLabel: 'Электронная почта',
+    emailPlaceholder: 'name@tiu.uz',
+    passwordLabel: 'Пароль',
+    passwordPlaceholder: 'Введите пароль',
+    submit: 'Войти',
+    submitting: 'Вход...',
+    loginError: 'Ошибка при входе',
+    noAccount: 'Нет аккаунта?',
+    register: 'Регистрация учёного',
+  },
+  en: {
+    title: 'Sign In to TIU Scholars',
+    subtitle: 'Scientific Potential & Scholars Portal',
+    emailLabel: 'Email Address',
+    emailPlaceholder: 'name@tiu.uz',
+    passwordLabel: 'Password',
+    passwordPlaceholder: 'Enter your password',
+    submit: 'Sign In',
+    submitting: 'Signing in...',
+    loginError: 'Failed to login',
+    noAccount: "Don't have an account?",
+    register: 'Register as Scholar',
+  },
+};
+
+function getCookieLocale() {
+  if (typeof document === 'undefined') return 'uz';
+  const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]*)/);
+  const val = match ? decodeURIComponent(match[1]) : 'uz';
+  return LABELS[val] ? val : 'uz';
+}
 
 export default function LoginPage() {
+  const [locale, setLocale] = useState('uz');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showDemo, setShowDemo] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const syncLocale = () => setLocale(getCookieLocale());
+    syncLocale();
+    const interval = setInterval(syncLocale, 400);
+    return () => clearInterval(interval);
+  }, []);
+
+  const t = LABELS[locale] || LABELS.uz;
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -27,7 +85,7 @@ export default function LoginPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to login');
+        throw new Error(data.error || t.loginError);
       }
 
       if (data.user.role === 'SUPER_ADMIN' || data.user.role === 'MODERATOR') {
@@ -43,11 +101,6 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillDemo = (demoEmail, demoPass) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
   };
 
   return (
@@ -67,15 +120,15 @@ export default function LoginPage() {
             />
           </Link>
           <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white font-heading">
-            Sign In to TIU Scholars
+            {t.title}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Scientific Potential & Scholars Portal
+            {t.subtitle}
           </p>
         </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
+          <div className="bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-xl text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -83,8 +136,8 @@ export default function LoginPage() {
 
         <form className="mt-8 space-y-5" onSubmit={handleLogin}>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
-              Email Address
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
+              {t.emailLabel}
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -95,16 +148,16 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
-                placeholder="name@tiu.uz"
+                className="block w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:bg-white dark:focus:bg-slate-800 transition-all"
+                placeholder={t.emailPlaceholder}
                 autoComplete="email"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
-              Password
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
+              {t.passwordLabel}
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -115,8 +168,8 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
-                placeholder="Parolingizni kiriting"
+                className="block w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:bg-white dark:focus:bg-slate-800 transition-all"
+                placeholder={t.passwordPlaceholder}
                 autoComplete="current-password"
               />
             </div>
@@ -125,70 +178,18 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50"
+            className="w-full py-3 px-4 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50 cursor-pointer"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? t.submitting : t.submit}
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        {/* Demo Credentials Helper */}
-        <div className="pt-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={() => setShowDemo(!showDemo)}
-            className="w-full text-xs font-semibold text-blue-700 hover:text-blue-900 flex items-center justify-center gap-1 py-1"
-          >
-            <Shield className="w-3.5 h-3.5" />
-            {showDemo ? 'Hide QA Demo Credentials' : 'Show QA Demo Credentials'}
-          </button>
-
-          {showDemo && (
-            <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
-              <p className="font-semibold text-slate-700">Click to fill demo account:</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => fillDemo('admin@tiu.uz', 'Admin123!')}
-                  className="p-2 bg-white border border-slate-200 rounded-lg text-left hover:bg-blue-50 transition-colors"
-                >
-                  <span className="block font-bold text-slate-900">Super Admin</span>
-                  <span className="text-[10px] text-slate-500">admin@tiu.uz</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo('moderator@tiu.uz', 'Admin123!')}
-                  className="p-2 bg-white border border-slate-200 rounded-lg text-left hover:bg-blue-50 transition-colors"
-                >
-                  <span className="block font-bold text-slate-900">Moderator</span>
-                  <span className="text-[10px] text-slate-500">moderator@tiu.uz</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo('a.turgunov@tiu.uz', 'Scholar123!')}
-                  className="p-2 bg-white border border-slate-200 rounded-lg text-left hover:bg-blue-50 transition-colors"
-                >
-                  <span className="block font-bold text-slate-900">Active Scholar</span>
-                  <span className="text-[10px] text-slate-500">a.turgunov@tiu.uz</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemo('a.kadirov@tiu.uz', 'Scholar123!')}
-                  className="p-2 bg-white border border-slate-200 rounded-lg text-left hover:bg-blue-50 transition-colors"
-                >
-                  <span className="block font-bold text-slate-900">Pending Scholar</span>
-                  <span className="text-[10px] text-slate-500">a.kadirov@tiu.uz</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="text-center pt-2">
-          <p className="text-sm text-slate-500">
-            Don&apos;t have an account?{' '}
-            <Link href="/register" className="font-semibold text-blue-700 hover:underline">
-              Register as Scholar
+        <div className="text-center pt-4 border-t border-slate-100 dark:border-slate-800">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {t.noAccount}{' '}
+            <Link href="/register" className="font-semibold text-blue-700 dark:text-sky-400 hover:underline">
+              {t.register}
             </Link>
           </p>
         </div>

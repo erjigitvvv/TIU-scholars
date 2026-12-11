@@ -688,7 +688,7 @@ export default function ScholarProfilePage() {
         </div>
       )}
 
-      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 space-y-6">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Top Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -718,10 +718,10 @@ export default function ScholarProfilePage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
           {/* LEFT STICKY ACADEMIC PROFILE CARD */}
-          <aside className="lg:sticky lg:top-24 min-h-[540px] lg:min-h-[600px] bg-[#EEF2F7] dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] flex flex-col justify-between gap-6">
-            <div className="space-y-6">
+          <aside className="lg:sticky lg:top-24 bg-[#EEF2F7] dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] space-y-5">
+            <div className="space-y-5">
               {/* Circular Avatar (No badges underneath) */}
               <div className="flex flex-col items-center text-center space-y-3">
                 <ScholarAvatar
@@ -940,9 +940,9 @@ export default function ScholarProfilePage() {
             )}
           </aside>
 
-          {/* RIGHT MAIN CONTENT: 7 RICH ACADEMIC TABS */}
+          {/* RIGHT MAIN CONTENT: 6 RICH ACADEMIC TABS */}
           <main className="min-w-0">
-            <div className="min-h-[540px] lg:min-h-[600px] bg-[#EEF2F7] dark:bg-slate-900 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] overflow-hidden">
+            <div className="bg-[#EEF2F7] dark:bg-slate-900 rounded-3xl border border-white/80 dark:border-slate-800/80 shadow-[8px_8px_18px_rgba(163,177,198,0.45),-8px_-8px_18px_rgba(255,255,255,0.9)] dark:shadow-[8px_8px_18px_rgba(0,0,0,0.55),-6px_-6px_14px_rgba(30,41,59,0.45)] overflow-hidden">
               {/* Tabs Bar */}
               <div className="flex border-b border-slate-200/90 dark:border-slate-800 overflow-x-auto bg-white/40 dark:bg-slate-950/30">
                 {[
@@ -964,7 +964,6 @@ export default function ScholarProfilePage() {
                     label: `${L.tabs.activities}${totalActivitiesCount > 0 ? ` (${totalActivitiesCount})` : ''}`,
                     icon: Award,
                   },
-                  { id: 'cv', label: L.tabs.cv, icon: FileText },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   return (
@@ -1019,21 +1018,31 @@ export default function ScholarProfilePage() {
                       </section>
                     )}
 
-                    {/* Tadqiqot qiziqishlari */}
+                    {/* Tadqiqot qiziqishlari (Alohida ajralib turuvchi dizayn) */}
                     {mergedInterests.length > 0 && (
-                      <section className="space-y-3">
-                        <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
-                          <Sparkles className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                          <span>{L.sections.researchInterests}</span>
-                        </h3>
-                        <div className="p-5 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs flex flex-wrap gap-2">
-                          {mergedInterests.map((tag, idx) => (
-                            <span
-                              key={`${tag}-${idx}`}
-                              className="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-50/90 dark:bg-sky-950/50 text-blue-800 dark:text-sky-200 border border-blue-200/70 dark:border-sky-800/60 text-xs font-semibold"
-                            >
-                              {INTEREST_TRANSLATIONS[tag]?.[locale] || tag}
+                      <section className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-[#0F294A]/[0.05] via-white to-indigo-50/80 dark:from-sky-950/35 dark:via-slate-800/80 dark:to-indigo-950/35 border border-blue-200/80 dark:border-sky-800/60 shadow-sm space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2.5">
+                            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0F294A] to-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                              <Sparkles className="w-4 h-4" />
                             </span>
+                            <span>{L.sections.researchInterests}</span>
+                          </h3>
+                          <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100/80 dark:bg-sky-900/60 text-[#0F294A] dark:text-sky-200">
+                            {mergedInterests.length}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {mergedInterests.map((tag, idx) => (
+                            <div
+                              key={`${tag}-${idx}`}
+                              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/70 border border-blue-100 dark:border-slate-700/80 shadow-2xs"
+                            >
+                              <span className="w-2 h-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-500 shrink-0" />
+                              <span className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                                {INTEREST_TRANSLATIONS[tag]?.[locale] || tag}
+                              </span>
+                            </div>
                           ))}
                         </div>
                       </section>
@@ -1254,17 +1263,40 @@ export default function ScholarProfilePage() {
                       </div>
                     )}
 
-                    {/* Ilmiy biografiya */}
+                    {/* Ilmiy biografiya (4 qator + pastga strelka bilan to'liq ochish) */}
                     {scientificBioText && (
                       <section className="space-y-3">
                         <h3 className="text-sm sm:text-base font-extrabold text-[#0F294A] dark:text-white flex items-center gap-2">
                           <FileText className="w-5 h-5 text-blue-600 dark:text-sky-400" />
                           <span>{L.sections.scientificBio}</span>
                         </h3>
-                        <div className="p-5 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs">
-                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                        <div className="p-5 rounded-2xl bg-white/85 dark:bg-slate-800/70 border border-white dark:border-slate-700/80 shadow-2xs space-y-3">
+                          <p
+                            className={`text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line ${
+                              !bioExpanded ? 'line-clamp-4' : ''
+                            }`}
+                          >
                             {scientificBioText}
                           </p>
+                          {(scientificBioText.length > 260 || scientificBioText.includes('\n')) && (
+                            <button
+                              type="button"
+                              onClick={() => setBioExpanded((prev) => !prev)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/90 hover:bg-blue-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-xs font-bold text-blue-700 dark:text-sky-300 transition-colors cursor-pointer"
+                            >
+                              {bioExpanded ? (
+                                <>
+                                  <span>{L.showLess}</span>
+                                  <ChevronUp className="w-4 h-4" />
+                                </>
+                              ) : (
+                                <>
+                                  <span>{L.readMore}</span>
+                                  <ChevronDown className="w-4 h-4" />
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
                       </section>
                     )}
@@ -1981,33 +2013,37 @@ export default function ScholarProfilePage() {
                 {/* 6. FAOLIYAT (YANGILIKLAR, LOYIHALAR, SAFARLAR, KONFERENSIYALAR, MUKOFOTLAR, LAVHALAR, SHOGIRDLAR) */}
                 {activeTab === 'activities' && (
                   <div className="space-y-5">
-                    {/* Sub-Filter Pills */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { key: 'ALL', count: totalActivitiesCount },
-                        ...(allNews.length > 0 ? [{ key: 'news', count: allNews.length }] : []),
-                        { key: 'projects', count: allProjects.length },
-                        { key: 'trips', count: allTrips.length },
-                        { key: 'conferences', count: allConferences.length },
-                        { key: 'awards', count: allAwards.length },
-                        { key: 'gallery', count: allGallery.length },
-                        ...(allSupervisions.length > 0 || dossier.supervisionNote
-                          ? [{ key: 'supervisions', count: allSupervisions.length }]
-                          : []),
-                      ].map((f) => (
-                        <button
-                          key={f.key}
-                          type="button"
-                          onClick={() => setActivityFilter(f.key)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                            activityFilter === f.key
-                              ? 'bg-[#0F294A] text-white shadow-xs'
-                              : 'bg-white/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-white'
-                          }`}
-                        >
-                          {L.activityFilters[f.key]} ({f.count})
-                        </button>
-                      ))}
+                    {/* Category Dropdown Filter */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="w-full sm:w-80">
+                        <CustomSelect
+                          value={activityFilter}
+                          onChange={setActivityFilter}
+                          options={[
+                            { value: 'ALL', label: `${L.activityFilters.ALL} (${totalActivitiesCount})` },
+                            ...(allNews.length > 0
+                              ? [{ value: 'news', label: `${L.activityFilters.news} (${allNews.length})` }]
+                              : []),
+                            { value: 'projects', label: `${L.activityFilters.projects} (${allProjects.length})` },
+                            { value: 'trips', label: `${L.activityFilters.trips} (${allTrips.length})` },
+                            {
+                              value: 'conferences',
+                              label: `${L.activityFilters.conferences} (${allConferences.length})`,
+                            },
+                            { value: 'awards', label: `${L.activityFilters.awards} (${allAwards.length})` },
+                            { value: 'gallery', label: `${L.activityFilters.gallery} (${allGallery.length})` },
+                            ...(allSupervisions.length > 0 || dossier.supervisionNote
+                              ? [
+                                  {
+                                    value: 'supervisions',
+                                    label: `${L.activityFilters.supervisions} (${allSupervisions.length})`,
+                                  },
+                                ]
+                              : []),
+                          ]}
+                          placeholder={L.activityFilters.ALL}
+                        />
+                      </div>
                     </div>
 
                     {totalActivitiesCount === 0 && !dossier.supervisionNote ? (
@@ -2308,167 +2344,6 @@ export default function ScholarProfilePage() {
                           )}
                       </div>
                     )}
-                  </div>
-                )}
-
-                {/* 7. CV (STRUCTURED WEB CV + PRINT / PDF) */}
-                {activeTab === 'cv' && (
-                  <div className="space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
-                      <div>
-                        <h3 className="text-base sm:text-lg font-extrabold text-[#0F294A] dark:text-white">
-                          Curriculum Vitae — {pureName}
-                        </h3>
-                        {positionText && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{positionText}</p>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 print:hidden">
-                        {dossier.cvPdfUrl && (
-                          <a
-                            href={dossier.cvPdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F294A] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-colors"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            {L.sections.downloadCv}
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => window.print()}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-400 cursor-pointer"
-                        >
-                          <Printer className="w-3.5 h-3.5" />
-                          {L.sections.printCv}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-5 text-xs sm:text-sm">
-                      {mergedInterests.length > 0 && (
-                        <div className="space-y-1.5">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.sections.researchInterests}
-                          </h4>
-                          <p className="text-slate-700 dark:text-slate-200">
-                            {mergedInterests.map((tag) => INTEREST_TRANSLATIONS[tag]?.[locale] || tag).join(' · ')}
-                          </p>
-                        </div>
-                      )}
-
-                      {dossier.education.length > 0 && (
-                        <div className="space-y-2">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.sections.education}
-                          </h4>
-                          <ul className="space-y-2">
-                            {dossier.education.map((ed, idx) => (
-                              <li key={ed.id || idx} className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-xl bg-white/80 dark:bg-slate-800/60">
-                                <div>
-                                  <strong className="text-slate-900 dark:text-white">
-                                    {ed.degree ? `${ed.degree} — ` : ''}{ed.institution}
-                                  </strong>
-                                  {ed.field && <span className="text-slate-500 dark:text-slate-400"> ({ed.field})</span>}
-                                </div>
-                                <span className="font-mono text-xs text-slate-500 shrink-0">
-                                  {[ed.startYear, ed.endYear].filter(Boolean).join(' – ')}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {dossier.positions.length > 0 && (
-                        <div className="space-y-2">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.sections.positions}
-                          </h4>
-                          <ul className="space-y-2">
-                            {dossier.positions.map((pos, idx) => (
-                              <li key={pos.id || idx} className="flex flex-col sm:flex-row sm:justify-between gap-1 p-3 rounded-xl bg-white/80 dark:bg-slate-800/60">
-                                <div>
-                                  <strong className="text-slate-900 dark:text-white">{pos.role}</strong>
-                                  {pos.organization && <span className="text-slate-500 dark:text-slate-400"> · {pos.organization}</span>}
-                                </div>
-                                <span className="font-mono text-xs text-slate-500 shrink-0">
-                                  {[pos.startYear, pos.endYear || 'Hozirgacha'].filter(Boolean).join(' – ')}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {pubSummary.total > 0 && (
-                        <div className="space-y-1.5">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.tabs.publications}
-                          </h4>
-                          <p className="text-slate-700 dark:text-slate-200">
-                            Jami nashrlar: <strong>{pubSummary.total}</strong>
-                            {pubSummary.journal > 0 ? ` · Maqolalar: ${pubSummary.journal}` : ''}
-                            {pubSummary.conference > 0 ? ` · Konferensiyalar: ${pubSummary.conference}` : ''}
-                            {pubSummary.monograph > 0 ? ` · Monografiya/Kitoblar: ${pubSummary.monograph}` : ''}
-                            {pubSummary.patent > 0 ? ` · Patent/Guvohnomalar: ${pubSummary.patent}` : ''}
-                          </p>
-                        </div>
-                      )}
-
-                      {dossier.teaching.length > 0 && (
-                        <div className="space-y-2">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.sections.teachingCourses}
-                          </h4>
-                          <ul className="space-y-1.5">
-                            {dossier.teaching.map((c, idx) => (
-                              <li key={c.id || idx} className="text-slate-700 dark:text-slate-200">
-                                • <strong>{c.code ? `${c.code}: ` : ''}{c.title}</strong>
-                                {c.level || c.period ? ` (${[c.level, c.period].filter(Boolean).join(', ')})` : ''}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {allAwards.length > 0 && (
-                        <div className="space-y-2">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.activityFilters.awards}
-                          </h4>
-                          <ul className="space-y-1.5">
-                            {allAwards.map((aw, idx) => (
-                              <li key={aw.id || idx} className="text-slate-700 dark:text-slate-200">
-                                • {aw.year ? `[${aw.year}] ` : ''}<strong>{aw.title}</strong>
-                                {aw.issuer ? ` — ${aw.issuer}` : ''}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {(dossier.skills || []).length > 0 && (
-                        <div className="space-y-1.5">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.sections.skills}
-                          </h4>
-                          <p className="text-slate-700 dark:text-slate-200">{dossier.skills.join(', ')}</p>
-                        </div>
-                      )}
-
-                      {(dossier.languages || []).length > 0 && (
-                        <div className="space-y-1.5">
-                          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                            {L.sections.languages}
-                          </h4>
-                          <p className="text-slate-700 dark:text-slate-200">
-                            {dossier.languages.map((l) => `${l.name}${l.level ? ` (${l.level})` : ''}`).join(' · ')}
-                          </p>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 )}
               </div>

@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tiu-scholars-db
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tiu_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tiu_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-tiu_scholars}
+      TZ: Asia/Tashkent
+    volumes:
+      - tiu_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tiu_admin} -d ${POSTGRES_DB:-tiu_scholars}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: tiu-scholars-pgadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@tiu.uz}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-tiu_admin_2026}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - tiu_pgadmin:/var/lib/pgadmin
+
+volumes:
+  tiu_pgdata:
+  tiu_pgadmin:

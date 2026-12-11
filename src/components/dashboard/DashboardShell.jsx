@@ -1,15 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   BookOpen,
-  Briefcase,
   GraduationCap,
-  User,
   LogOut,
   Globe,
   ChevronDown,
@@ -19,8 +17,11 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Megaphone,
-  Layers,
   Sparkles,
+  FileText,
+  FlaskConical,
+  BookMarked,
+  Award,
 } from 'lucide-react';
 import ScholarAvatar from '@/components/ui/ScholarAvatar';
 import NotificationBell from '@/components/shared/NotificationBell';
@@ -33,12 +34,15 @@ const LABELS = {
   uz: {
     portalTag: 'Muallif Kabineti',
     overview: "Umumiy ko'rsatkichlar",
-    portfolio: 'Akademik Portfolio',
-    academicProjects: 'Ilmiy Loyihalar & Ustaxona',
-    researchTools: 'Smart Ilmiy Asboblar',
+    portfolio: 'Ilmiy profilim',
+    portfolioSub: {
+      bio: 'Asosiy & Biografiya',
+      cv: 'Ta’lim, Lavozim & Ko‘nikma',
+      research: 'Tadqiqotlar & Hamkorlik',
+      teaching: 'O‘qitish & Yangiliklar',
+      activities: 'Faoliyat & Lavhalar',
+    },
     publications: 'Nashrlarim',
-    grants: 'Grantlar va loyihalar',
-    supervisions: 'Ilmiy rahbarlik',
     announcements: "E'lonlar",
     profile: 'Profil sozlamalari',
     publicProfile: 'Ommaviy profil',
@@ -49,12 +53,15 @@ const LABELS = {
   ru: {
     portalTag: 'Кабинет автора',
     overview: 'Обзор показателей',
-    portfolio: 'Академическое портфолио',
-    academicProjects: 'Научные проекты & Студия',
-    researchTools: 'Смарт инструменты',
+    portfolio: 'Мой научный профиль',
+    portfolioSub: {
+      bio: 'Основное и биография',
+      cv: 'Образование, должности и навыки',
+      research: 'Исследования и сотрудничество',
+      teaching: 'Преподавание и новости',
+      activities: 'Деятельность и фото',
+    },
     publications: 'Мои публикации',
-    grants: 'Гранты и проекты',
-    supervisions: 'Научное руководство',
     announcements: 'Объявления',
     profile: 'Настройки профиля',
     publicProfile: 'Публичный профиль',
@@ -65,12 +72,15 @@ const LABELS = {
   en: {
     portalTag: 'Scholar Cabinet',
     overview: 'Overview',
-    portfolio: 'Academic Portfolio',
-    academicProjects: 'Academic Projects & Studio',
-    researchTools: 'Smart Research Tools',
+    portfolio: 'My Academic Profile',
+    portfolioSub: {
+      bio: 'Overview & Biography',
+      cv: 'Education, Career & Skills',
+      research: 'Research & Collaborations',
+      teaching: 'Teaching & News',
+      activities: 'Activities & Gallery',
+    },
     publications: 'My Publications',
-    grants: 'Grants & Projects',
-    supervisions: 'PhD/DSc Supervisions',
     announcements: 'Announcements',
     profile: 'Profile Settings',
     publicProfile: 'Public Profile',
@@ -97,9 +107,16 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [langOpen, setLangOpen] = useState(false);
+  const [portfolioOpen, setPortfolioOpen] = useState(true);
   const [currentUser, setCurrentUser] = useState(user);
   const t = LABELS[locale] || LABELS.uz;
   const scholar = currentUser?.scholarProfile;
+
+  useEffect(() => {
+    if (pathname?.startsWith('/dashboard/portfolio')) {
+      setPortfolioOpen(true);
+    }
+  }, [pathname]);
 
   const handleProfileChange = (updated) => {
     setCurrentUser((prev) => ({
@@ -119,13 +136,18 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
     window.location.href = '/login';
   };
 
+  const portfolioChildren = [
+    { href: '/dashboard/portfolio/bio', label: t.portfolioSub.bio, icon: FileText },
+    { href: '/dashboard/portfolio/career', label: t.portfolioSub.cv, icon: GraduationCap },
+    { href: '/dashboard/portfolio/research', label: t.portfolioSub.research, icon: FlaskConical },
+    { href: '/dashboard/portfolio/teaching', label: t.portfolioSub.teaching, icon: BookMarked },
+    { href: '/dashboard/portfolio/activities', label: t.portfolioSub.activities, icon: Award },
+  ];
+
   const navItems = [
     { href: '/dashboard', label: t.overview, icon: LayoutDashboard, exact: true },
-    { href: '/dashboard/portfolio', label: t.portfolio, icon: Sparkles },
-    { href: '/dashboard/academic-projects', label: t.academicProjects, icon: Layers },
+    { href: '/dashboard/portfolio', label: t.portfolio, icon: Sparkles, children: portfolioChildren },
     { href: '/dashboard/publications', label: t.publications, icon: BookOpen },
-    { href: '/dashboard/grants', label: t.grants, icon: Briefcase },
-    { href: '/dashboard/supervisions', label: t.supervisions, icon: GraduationCap },
     { href: '/dashboard/announcements', label: t.announcements, icon: Megaphone },
   ];
 
@@ -196,6 +218,66 @@ export default function DashboardShell({ user, locale = 'uz', children }) {
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item);
+
+          if (item.children) {
+            return (
+              <div key={item.href} className="space-y-1">
+                <div
+                  className={`w-full flex items-center justify-between gap-1 rounded-xl text-sm font-semibold transition-all ${
+                    active
+                      ? 'bg-gradient-to-r from-[#0F294A] to-[#1B4275] text-white shadow-md'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white/75 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Link
+                    href={item.href}
+                    onClick={() => isMobile && setMobileOpen(false)}
+                    className="flex-1 flex items-center gap-3 pl-4 py-2.5 min-w-0"
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-blue-300' : 'text-slate-400'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setPortfolioOpen((prev) => !prev)}
+                    aria-label="Toggle submenu"
+                    className="p-2.5 pr-3 cursor-pointer"
+                  >
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                        portfolioOpen ? 'rotate-180' : ''
+                      } ${active ? 'text-blue-200' : 'text-slate-400'}`}
+                    />
+                  </button>
+                </div>
+
+                {portfolioOpen && (
+                  <div className="ml-4 pl-3 border-l-2 border-slate-200/80 dark:border-slate-700/80 space-y-1 py-0.5">
+                    {item.children.map((sub) => {
+                      const SubIcon = sub.icon;
+                      const subActive = pathname === sub.href;
+                      return (
+                        <Link
+                          key={sub.href}
+                          href={sub.href}
+                          onClick={() => isMobile && setMobileOpen(false)}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                            subActive
+                              ? 'bg-blue-50 dark:bg-sky-950/60 text-[#0F294A] dark:text-sky-300 border border-blue-200/70 dark:border-sky-800/60 shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:bg-white/75 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          <SubIcon className={`w-3.5 h-3.5 shrink-0 ${subActive ? 'text-blue-600 dark:text-sky-400' : 'text-slate-400'}`} />
+                          <span className="truncate">{sub.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          }
+
           return (
             <Link
               key={item.href}
